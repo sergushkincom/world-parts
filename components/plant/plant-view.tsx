@@ -5,6 +5,7 @@ import { PLAN, type Room, type RoomId } from "@/lib/data"
 import { getRoom, inventoryHits, isSearchable, searchPlant, type SearchOption } from "@/lib/search"
 import { navigate } from "@/hooks/use-hash-route"
 import { DRAWABLE, roomOf, useWorld } from "@/components/world/world-provider"
+import { ScanRoomSync, ScanRoomsButton, ScanRoomsCard } from "@/components/plant/batch-scan"
 import { FloorPlan } from "@/components/plant/floor-plan"
 import { BOX } from "@/components/plant/plan-viewport"
 import { PlantSearch } from "@/components/plant/plant-search"
@@ -16,9 +17,16 @@ const SKIP_SLASH_INSIDE = "input, textarea, select, [contenteditable='true']"
 export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null }) {
   // A pinned room arrives from a list location link: open its note straight away.
   const [noteRoom, setNoteRoom] = React.useState<RoomId | null>(pin)
+  const [scanOpen, setScanOpen] = React.useState(false)
+  const [scanRoom, setScanRoom] = React.useState<RoomId | null>(null)
   const noteRef = React.useRef(noteRoom)
   noteRef.current = noteRoom
+  const scanOpenRef = React.useRef(scanOpen)
+  scanOpenRef.current = scanOpen
   const inputRef = React.useRef<HTMLInputElement>(null)
+  const reportScanRoom = React.useCallback((id: RoomId | null) => {
+    setScanRoom((current) => (current === id ? current : id))
+  }, [])
   const { allObjects } = useWorld()
   const worldObjects = React.useMemo(() => allObjects.filter((o) => DRAWABLE.includes(o.status)), [allObjects])
   const { groups, options } = React.useMemo(() => searchPlant(q, worldObjects), [q, worldObjects])
@@ -35,6 +43,7 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
   const setQuery = (next: string) => navigate({ level: "plant", q: next }, { replace: true })
 
   const openOption = ({ hit, room }: SearchOption) => {
+    setScanOpen(false)
     if (hit.kind === "inventory") {
       setNoteRoom(room.id)
       return
@@ -43,7 +52,13 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
     navigate({ level: "room", room: roomOf(hit.object), object: hit.object.id, part, q })
   }
 
+  const openScan = () => {
+    setNoteRoom(null)
+    setScanOpen(true)
+  }
+
   const openRoom = (room: Room) => {
+    setScanOpen(false)
     if (room.scanned) {
       const match = options.find((o) => o.room.id === room.id && o.hit.kind !== "inventory")
       if (match) openOption(match)
@@ -62,7 +77,8 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
         inputRef.current?.select()
       } else if (e.key === "Escape" && !inField) {
         // One level at a time: close the note, then back to the list.
-        if (noteRef.current) setNoteRoom(null)
+        if (scanOpenRef.current) setScanOpen(false)
+        else if (noteRef.current) setNoteRoom(null)
         else navigate({ level: "parts", q: new URLSearchParams(window.location.search).get("q") ?? "" })
       }
     }
@@ -74,7 +90,7 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
     <div className="flex h-full flex-col">
       <header className="relative z-20 flex items-start gap-2 px-4 pt-5 pb-2 max-[600px]:flex-col max-[600px]:items-center max-[600px]:pt-4">
         <h1 className="sr-only">world-parts — plant overview</h1>
-        <div className="flex w-full min-w-0 flex-1 justify-center">
+        <div className="flex w-full min-w-0 flex-1 flex-col items-center gap-2">
           <PlantSearch
             q={q}
             onQuery={setQuery}
@@ -83,6 +99,7 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
             onOpen={openOption}
             inputRef={inputRef}
           />
+          {!scanOpen && <ScanRoomsButton onOpen={openScan} />}
         </div>
         <ViewSwitch view="plant" q={q} />
       </header>
@@ -95,11 +112,20 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
             className="size-full min-[600px]:h-auto min-[600px]:w-[min(100cqw,calc(100cqh*var(--plan-ratio)))] min-[600px]:aspect-(--plan-ratio)"
             style={{ "--plan-ratio": BOX.w / BOX.h } as React.CSSProperties}
           >
-            <FloorPlan hits={hitRooms} focusRoom={noteRoom} onRoom={openRoom} />
+            <FloorPlan hits={hitRooms} focusRoom={noteRoom} scanRoom={scanRoom} onRoom={openRoom} />
           </div>
         </div>
 
-        {noteRoom && (
+        <ScanRoomSync onRoom={reportScanRoom} />
+        {scanOpen && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 flex justify-center px-4">
+            <div className="pointer-events-auto">
+              <ScanRoomsCard onHide={() => setScanOpen(false)} />
+            </div>
+          </div>
+        )}
+
+        {noteRoom && !scanOpen && (
           <div className="pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-4">
             <div className="pointer-events-auto">
               <RoomNote room={getRoom(noteRoom)} hits={noteHits} onClose={() => setNoteRoom(null)} />
