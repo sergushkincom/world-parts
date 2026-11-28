@@ -66,7 +66,7 @@ export function HintSlot({ active, children }: { active: boolean; children: Reac
   return (
     <div
       ref={ref}
-      className="pointer-events-none absolute bottom-[max(4.25rem,calc(env(safe-area-inset-bottom)+3.5rem))] left-1/2 z-40 flex w-max max-w-[calc(100%-6rem)] -translate-x-1/2 justify-center"
+      className="pointer-events-none absolute above-pill-hint left-1/2 z-40 flex w-max max-w-[calc(100%-6rem)] -translate-x-1/2 justify-center"
       style={{ translate: `${offset.x}px ${offset.y}px` }}
     >
       {children}

@@ -54,7 +54,7 @@ export function WalkPad({ active, onStick }: { active: boolean; onStick: (stick:
       ref={padRef}
       type="button"
       aria-label="Move. Drag from the centre, or press the arrow keys."
-      className="pointer-events-auto absolute bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4rem))] left-[4.5rem] z-30 size-16 rounded-full bg-black/75 shadow-lg backdrop-blur-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      className="pointer-events-auto absolute above-pill-note left-[4.5rem] z-30 size-16 rounded-full bg-black/75 shadow-lg backdrop-blur-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
       onPointerDown={(event) => {
         event.preventDefault()
         event.stopPropagation()
