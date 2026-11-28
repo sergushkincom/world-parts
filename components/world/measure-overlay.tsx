@@ -147,7 +147,7 @@ export const MeasureOverlay = React.forwardRef<
       )}
       <p
         data-measure-status
-        className="absolute bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4rem))] left-1/2 max-w-[min(22rem,calc(100vw-8rem))] -translate-x-1/2 rounded-full bg-black/80 px-3 py-1.5 text-center text-label text-scene-ink shadow-lg"
+        className="absolute above-pill-note left-1/2 max-w-[min(22rem,calc(100vw-8rem))] -translate-x-1/2 rounded-full bg-black/80 px-3 py-1.5 text-center text-label text-scene-ink shadow-lg"
       >
         <span className="sr-only" role="status">
           {spoken}

@@ -34,6 +34,8 @@ export function createSurfacePicker(opts: {
   app: Application
   camera: Entity
   getSplat: () => Entity | null
+  /** A section cut. Points on the hidden side of the plane are not a surface. */
+  hides?: (point: MeasurePoint) => boolean
 }) {
   const { app, camera } = opts
   let picker: Picker | null = null
@@ -120,11 +122,12 @@ export function createSurfacePicker(opts: {
       const forward = camera.forward.clone()
       const depth = await pickDepth(x, y, token)
       if (token !== generation) return { status: "stale" }
-      if (depth && inFront(eye, forward, depth)) return { status: "hit", point: depth, source: "depth" }
+      const hidden = (point: MeasurePoint) => opts.hides?.(point) ?? false
+      if (depth && inFront(eye, forward, depth) && !hidden(depth)) return { status: "hit", point: depth, source: "depth" }
       // The depth pass can miss a sparse gaussian. The centre index was built for that click.
       const centre = pickCentre(x, y)
       if (token !== generation) return { status: "stale" }
-      if (centre && inFront(eye, forward, centre)) return { status: "hit", point: centre, source: "centre" }
+      if (centre && inFront(eye, forward, centre) && !hidden(centre)) return { status: "hit", point: centre, source: "centre" }
       return camera.camera ? { status: "miss" } : { status: "loading" }
     },
   }

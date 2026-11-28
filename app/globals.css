@@ -186,6 +186,32 @@
   }
 }
 
+/* Controls that sit above the view pill. --section-chrome lifts them when the section bar is up. */
+@utility above-pill {
+  bottom: max(
+    calc(4.5rem + var(--section-chrome, 0px)),
+    calc(env(safe-area-inset-bottom) + 3.75rem + var(--section-chrome, 0px))
+  );
+}
+
+@utility above-pill-hint {
+  bottom: max(
+    calc(4.25rem + var(--section-chrome, 0px)),
+    calc(env(safe-area-inset-bottom) + 3.5rem + var(--section-chrome, 0px))
+  );
+}
+
+@utility above-pill-note {
+  bottom: max(
+    calc(4.75rem + var(--section-chrome, 0px)),
+    calc(env(safe-area-inset-bottom) + 4rem + var(--section-chrome, 0px))
+  );
+}
+
+@utility card-sheet-max {
+  max-height: calc(100% - 6rem - var(--section-chrome, 0px));
+}
+
 .overlay-pulse {
   animation: overlay-pulse 1.6s ease-in-out infinite;
 }

@@ -111,7 +111,7 @@ function DoorButtons({ room, live }: { room: RoomId; live: boolean }) {
   return (
     <nav
       aria-label="Doors"
-      className="absolute right-3 bottom-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.75rem))] z-20 flex max-w-[60%] flex-wrap justify-end gap-1.5"
+      className="absolute right-3 above-pill z-20 flex max-w-[60%] flex-wrap justify-end gap-1.5"
     >
       {doors.map((d) => {
         const open = isScanned(d.to)
@@ -167,6 +167,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const [quality, setQuality] = useSplatQuality()
   const [toast, setToast] = React.useState<string | null>(null)
   const [touring, setTouring] = React.useState(false)
+  const [sectionDepth, setSectionDepth] = React.useState(0)
   const toastTimer = React.useRef(0)
 
   const notify = React.useCallback((message: string) => {
@@ -226,6 +227,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     setViewpoint(null)
     setVisited([])
     setMeasuring(false)
+    setSectionDepth(0)
   }, [route.room])
 
   React.useEffect(() => {
@@ -269,7 +271,10 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const find = framed && target && map ? { name: framed.name, at: map.inRoom(target[0], target[2]) } : null
 
   return (
-    <div className="flex h-full flex-col panel:flex-row">
+    <div
+      className="flex h-full flex-col panel:flex-row"
+      style={{ "--section-chrome": mode === "live" ? "2.75rem" : "0px" } as React.CSSProperties}
+    >
       <main className="relative min-h-0 flex-1">
         <h1 className="sr-only">{`world-parts — ${roomName.toLowerCase()}, segmented scene`}</h1>
         <RoomChrome
@@ -304,6 +309,8 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           hintBlocked={toast !== null}
           onResetOrbit={clearOrbitHint}
           showTourHint={mode === "live" && touring}
+          sectionDepth={sectionDepth}
+          onSectionDepth={setSectionDepth}
         />
         {mode === "live" ? (
           <SplatView
@@ -321,6 +328,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             onAttractChange={setTouring}
             locomotion={mode === "live" ? locomotion : "orbit"}
             measuring={mode === "live" && measuring}
+            sectionDepth={sectionDepth}
             partNo={route.part ?? null}
             sharedPose={sharedPose}
             focusDamping={sharedPose ? 0.9924 : undefined}
@@ -333,7 +341,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
         {toast && (
           <p
             role="status"
-            className="pointer-events-none absolute bottom-[max(4.75rem,calc(env(safe-area-inset-bottom)+4rem))] left-1/2 z-50 -translate-x-1/2 rounded-full bg-black/85 px-3 py-1.5 text-sm text-scene-ink shadow-lg"
+            className="pointer-events-none absolute above-pill-note left-1/2 z-50 -translate-x-1/2 rounded-full bg-black/85 px-3 py-1.5 text-sm text-scene-ink shadow-lg"
           >
             {toast}
           </p>
