@@ -3,6 +3,7 @@
 import * as React from "react"
 import { LayersIcon, PanelRightOpenIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useSweep } from "@/hooks/use-sweep"
 import { useWorld } from "@/components/world/world-provider"
 import { STATUS_DOT } from "@/components/world/panel-header"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ interface PanelRailProps {
 /** 48 px collapsed state of the desktop panel. Keeps status visible at a glance. */
 export function PanelRail({ onExpand, expandRef }: PanelRailProps) {
   const { state } = useWorld()
+  const sweeping = useSweep()?.phase === "running"
   const segmenting = state.objects.some((o) => o.status === "segmenting" || o.status === "queued")
 
   return (
@@ -56,7 +58,9 @@ export function PanelRail({ onExpand, expandRef }: PanelRailProps) {
           {state.selection.length}
         </span>
       )}
-      {segmenting && <Spinner aria-label="Segmenting" className="text-status-active" />}
+      {(segmenting || sweeping) && (
+        <Spinner aria-label={sweeping ? "Scanning rooms" : "Segmenting"} className="text-status-active" />
+      )}
     </div>
   )
 }

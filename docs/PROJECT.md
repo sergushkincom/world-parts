@@ -20,6 +20,8 @@ Shipped on `main` and on the live site:
 - Object callouts in Live 3D. The still frame keeps the pill labels.
 - State in the URL (`room`, `object`, `part`, `q`, `view`, `pin`) so a link opens the same place.
 - **Copy view.** In Live 3D, the view pill has a link button. It copies a URL with the current camera and the selected object. Opening that link switches to Live 3D and eases the camera into that view. The button shows **Copied** for a moment. On the still frame the button is greyed and says why. Reduced motion jumps instead of easing.
+- **Section cut.** In Live 3D, a Section slider above the view controls hides the scan in front of a chosen depth, so equipment behind it shows through. Moving the slider aims the plane along the view; it then stays in the room while you look around. Reset clears it. The slider and Reset take the keyboard. The still frame has no cut, and the depth is not part of the copied link.
+- **Batch scan.** On the plan, and in the room panel, Scan rooms walks the rooms that have a capture. Before it starts, the card shows the rooms, the parts, and a rough time for the selected server. While it runs, each room shows its progress and the parts found so far. Cancel stops the pass and keeps what was already found. Office and the loading bay have no capture, so they stay out. The preview is quicker than the time on the card. Reduced motion skips the bar's slide and the plan's pulse.
 
 ## Copy view link
 
@@ -39,8 +41,6 @@ Code: `lib/view-link.ts` parses and formats `cam`. The room route in `hooks/use-
 
 ## Known gaps
 
-- [Section cut](https://github.com/sergushkincom/world-parts/issues/34) — a plane that hides everything in front of a chosen depth. Not built.
-- The batch sweep, as the README describes it: cost before start, progress, cancel that keeps results.
 - Copy view does not remember Walk versus Orbit. The link restores the position and the look direction in Orbit, which is enough for the picture. It does not restore a measurement or the idle tour.
 - The find-a-part Playwright spec does not open Live 3D. Headless Chromium has no WebGL, so the camera flight is covered by the `cam` unit tests, not by that spec.
 
@@ -53,7 +53,9 @@ pnpm install
 pnpm dev
 ```
 
-Open `/?room=workshop`, switch to Live 3D, move the camera, and use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view.
+Open `/?room=workshop`, switch to Live 3D, move the camera, and use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view. Drag **Section** to hide the front of the scan, then look around the cut. **Reset** puts the scan back.
+
+On the plan, **Scan rooms** shows the rooms, the parts and a rough time before it starts. Cancel keeps the parts already found. Office and the loading bay stay disabled.
 
 Node 22. pnpm. Checks:
 

@@ -323,8 +323,8 @@ function ObjectCardBody({
         "z-30 flex flex-col overflow-hidden border bg-popover text-popover-foreground shadow-2xl",
         "panel:absolute panel:top-3 panel:right-3 panel:bottom-auto panel:max-h-[calc(100%-5.5rem)] panel:w-80 panel:rounded-lg",
         "max-panel:absolute max-panel:inset-x-2 max-panel:z-30 max-panel:rounded-xl",
-        "max-panel:bottom-[max(4.5rem,calc(env(safe-area-inset-bottom)+3.75rem))]",
-        expanded ? "max-panel:max-h-[calc(100%-6rem)]" : "",
+        "max-panel:above-pill",
+        expanded ? "max-panel:card-sheet-max" : "",
       )}
     >
       <header className="flex items-center gap-2 border-b px-3 py-2">

@@ -113,6 +113,11 @@ type SplatViewProps = {
    * framed object's own pose, and the idle tour stays off.
    */
   sharedPose?: CameraPose | null
+  /**
+   * Metres of the scan to hide in front of the camera. 0 shows the whole scan.
+   * A change aims the plane; holding the value leaves it where it was aimed.
+   */
+  sectionDepth?: number
 }
 
 export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(function SplatView(
@@ -130,6 +135,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     measuring = false,
     partNo = null,
     sharedPose = null,
+    sectionDepth = 0,
   },
   handle,
 ) {
@@ -390,6 +396,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
         locomotion={locomotion}
         bounds={bounds}
         measuring={measuring}
+        sectionDepth={sectionDepth}
         onMeasurePick={onMeasurePick}
         onStatus={setStatus}
         onFirstInteraction={onFirstDrag}

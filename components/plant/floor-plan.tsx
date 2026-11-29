@@ -44,8 +44,10 @@ function layoutPins(
   widths: Partial<Record<RoomId, number>>,
   hits: Set<RoomId> | null,
   focusRoom: RoomId | null,
+  scanRoom: RoomId | null,
 ): PinLayout[] {
-  const rank = (r: Room) => (r.id === focusRoom ? 0 : hits?.has(r.id) ? 1 : r.scanned ? 2 : 3)
+  const rank = (r: Room) =>
+    r.id === scanRoom ? 0 : r.id === focusRoom ? 1 : hits?.has(r.id) ? 2 : r.scanned ? 3 : 4
   const ordered = ROOMS.map((room, i) => ({ room, i })).sort((a, b) => rank(a.room) - rank(b.room) || a.i - b.i)
   const visible = ordered.flatMap(({ room }) => {
     const ax = view.x + room.anchor[0] * view.s
@@ -82,11 +84,11 @@ function layoutPins(
   return out
 }
 
-function PinContent({ room, lit }: { room: Room; lit: boolean }) {
+function PinContent({ room, lit, scanning }: { room: Room; lit: boolean; scanning: boolean }) {
   const status = room.scanned ? "scanned" : "not scanned"
   return (
     <>
-      {lit ? (
+      {scanning || lit ? (
         <PlanPin />
       ) : (
         <span
@@ -113,10 +115,13 @@ const LABEL_CLASS =
 export function FloorPlan({
   hits,
   focusRoom,
+  scanRoom = null,
   onRoom,
 }: {
   hits: Set<RoomId> | null
   focusRoom: RoomId | null
+  /** Room whose scan is in progress. Its zone pulses until the pass moves on. */
+  scanRoom?: RoomId | null
   onRoom: (room: Room) => void
 }) {
   const [hovered, setHovered] = React.useState<RoomId | null>(null)
@@ -135,7 +140,7 @@ export function FloorPlan({
     }
     measure()
     document.fonts?.ready.then(measure)
-  }, [hits])
+  }, [hits, scanRoom])
 
   const layer = (
     <>
@@ -163,7 +168,8 @@ export function FloorPlan({
       <svg viewBox={`0 0 ${PLAN.width} ${PLAN.height}`} aria-hidden className="absolute inset-0 size-full">
         {ROOMS.map((room) => {
           const lit = hits?.has(room.id) ?? false
-          const dim = hits !== null && !lit && focusRoom !== room.id
+          const scanning = scanRoom === room.id
+          const dim = hits !== null && !lit && focusRoom !== room.id && !scanning
           const focused = focusRoom === room.id
           return (
             <polygon
@@ -171,7 +177,7 @@ export function FloorPlan({
               data-room-zone={room.id}
               points={planPoints(room.polygon)}
               vectorEffect="non-scaling-stroke"
-              strokeWidth={focused ? 3 : 2}
+              strokeWidth={focused || scanning ? 3 : 2}
               onPointerEnter={() => setHovered(room.id)}
               onPointerLeave={() => setHovered(null)}
               onClick={() => onRoom(room)}
@@ -181,6 +187,7 @@ export function FloorPlan({
                 hovered === room.id && "fill-white/8 stroke-white/50",
                 lit && "fill-status-active/10 stroke-status-active/70",
                 focused && "fill-status-active/20 stroke-status-active",
+                scanning && "sweep-room fill-status-active/25 stroke-status-active",
                 dim && "fill-blueprint/60",
               )}
             />
@@ -192,11 +199,12 @@ export function FloorPlan({
 
   const overlay = (view: PlanView, size: ViewportSize) => (
     <div className="pointer-events-none absolute inset-0">
-      {layoutPins(view, size, widths, hits, focusRoom).map(({ room, mode, left, top }) => {
+      {layoutPins(view, size, widths, hits, focusRoom, scanRoom).map(({ room, mode, left, top }) => {
         const lit = hits?.has(room.id) ?? false
-        const dim = hits !== null && !lit && focusRoom !== room.id
+        const scanning = scanRoom === room.id
+        const dim = hits !== null && !lit && focusRoom !== room.id && !scanning
         const status = room.scanned ? "scanned" : "not scanned"
-        const label = `${room.name}, ${status}${lit ? ", has matches" : ""}${room.scanned ? " — open in 3D" : ""}`
+        const label = `${room.name}, ${status}${scanning ? ", scanning" : ""}${lit ? ", has matches" : ""}${room.scanned ? " — open in 3D" : ""}`
         const common = {
           type: "button" as const,
           "aria-label": label,
@@ -217,9 +225,9 @@ export function FloorPlan({
             <button
               key={room.id}
               {...common}
-              className={cn(stateClass, LABEL_CLASS, focusRoom === room.id && "border-status-active")}
+              className={cn(stateClass, LABEL_CLASS, (focusRoom === room.id || scanning) && "border-status-active")}
             >
-              <PinContent room={room} lit={lit} />
+              <PinContent room={room} lit={lit} scanning={scanning} />
             </button>
           )
         }
@@ -235,8 +243,8 @@ export function FloorPlan({
                   aria-hidden
                   className={cn(
                     "flex size-3 items-center justify-center rounded-full border-2 border-background shadow-sm",
-                    lit ? "bg-status-active" : room.scanned ? "bg-status-lifted" : "bg-status-queued",
-                    focusRoom === room.id && "ring-2 ring-status-active",
+                    scanning || lit ? "bg-status-active" : room.scanned ? "bg-status-lifted" : "bg-status-queued",
+                    (focusRoom === room.id || scanning) && "ring-2 ring-status-active",
                   )}
                 />
               </button>
@@ -256,7 +264,7 @@ export function FloorPlan({
       <div ref={measureRef} aria-hidden className="pointer-events-none invisible fixed top-0 left-0 flex flex-col items-start">
         {ROOMS.map((room) => (
           <span key={room.id} data-measure={room.id} className={LABEL_CLASS}>
-            <PinContent room={room} lit={hits?.has(room.id) ?? false} />
+            <PinContent room={room} lit={hits?.has(room.id) ?? false} scanning={scanRoom === room.id} />
           </span>
         ))}
       </div>

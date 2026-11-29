@@ -16,6 +16,9 @@ import {
   PIXELFORMAT_RGBA8,
   RESOLUTION_AUTO,
   Texture,
+  Mat4,
+  SHADERLANGUAGE_GLSL,
+  SHADERLANGUAGE_WGSL,
   Vec2,
   Vec3,
   WORKBUFFER_UPDATE_ONCE,
@@ -32,6 +35,7 @@ import { attachWalkRig, type WalkRig } from "@/components/world/walk-rig"
 import { WalkPad } from "@/components/world/walk-pad"
 import { createSurfacePicker, type SurfacePick } from "@/components/world/splat-pick"
 import { isMeasureTap } from "@/lib/measure"
+import { sectionHides, sectionPlane, type SectionPlane } from "@/lib/section"
 
 export type CameraPose = { position: [number, number, number]; target: [number, number, number] }
 
@@ -77,6 +81,45 @@ void modifySplatColor(vec3 center, inout vec4 color) {
 }
 `
 
+/**
+ * Render-pass clip. Runs every draw, so the plane can sit still in the room without rebuilding the
+ * work buffer. `center` here is the splat's model position. `uSection.w` is 0 when the cut is off.
+ * Splats on the camera side of the plane lose their size and their alpha, so the draw drops them.
+ */
+const SECTION_GLSL = /* glsl */ `
+uniform vec4 uSection;
+uniform float uSectionOffset;
+void modifySplatCenter(inout vec3 center) {
+}
+void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
+  if (uSection.w < 0.5) return;
+  if (dot(modifiedCenter, uSection.xyz) < uSectionOffset) scale = vec3(0.0);
+}
+void modifySplatColor(vec3 center, inout vec4 color) {
+  if (uSection.w < 0.5) return;
+  if (dot(center, uSection.xyz) < uSectionOffset) color.a = 0.0;
+}
+`
+
+const SECTION_WGSL = /* wgsl */ `
+uniform uSection: vec4f;
+uniform uSectionOffset: f32;
+fn modifySplatCenter(center: ptr<function, vec3f>) {
+}
+fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
+  if (uniform.uSection.w < 0.5) { return; }
+  if (dot(modifiedCenter, uniform.uSection.xyz) < uniform.uSectionOffset) {
+    *scale = vec3f(0.0);
+  }
+}
+fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
+  if (uniform.uSection.w < 0.5) { return; }
+  if (dot(center, uniform.uSection.xyz) < uniform.uSectionOffset) {
+    (*color).a = 0.0;
+  }
+}
+`
+
 export type SplatCanvasHandle = {
   focus: (focus: Focus | null) => void
   /** Hands the still's object ID mask to the tint shader. */
@@ -117,6 +160,11 @@ type Props = {
   measuring?: boolean
   onMeasurePick?: (pick: SurfacePick) => void
   /**
+   * Metres of scan to hide in front of the camera. 0 is the whole scan. A new value aims the plane
+   * along the current view; the same value leaves that plane where it is.
+   */
+  sectionDepth?: number
+  /**
    * Called every frame after the camera moved, with a projector for 3D points and where the camera stands and
    * looks on the floor. Write to the DOM here, not to state.
    */
@@ -147,6 +195,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
     measuring = false,
     onMeasurePick,
     revealed = true,
+    sectionDepth = 0,
   },
   ref,
 ) {
@@ -181,6 +230,9 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
   const pickApi = React.useRef<ReturnType<typeof createSurfacePicker> | null>(null)
   const measurePickRef = React.useRef(onMeasurePick)
   measurePickRef.current = onMeasurePick
+  const sectionDepthRef = React.useRef(sectionDepth)
+  sectionDepthRef.current = sectionDepth
+  const sectionPlaneRef = React.useRef<SectionPlane | null>(null)
 
   React.useImperativeHandle(ref, () => ({
     focus: (focus) => {
@@ -284,6 +336,10 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       app,
       camera,
       getSplat: () => splatRef.current,
+      hides: (point) => {
+        const plane = sectionPlaneRef.current
+        return plane ? sectionHides(point, plane) : false
+      },
     })
     pickApi.current = surface
 
@@ -375,6 +431,85 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
     statusRef.current({ kind: "loading", progress: null })
     app.assets.add(asset)
     app.assets.load(asset)
+
+    // The cut is a render-pass plane, not a work-buffer rewrite, so aiming it does not rebuild the splats.
+    const gsplatMaterial = app.scene.gsplat.material
+    gsplatMaterial.shaderChunksVersion = "2.23"
+    gsplatMaterial.getShaderChunks(SHADERLANGUAGE_GLSL).set("gsplatModifyVS", SECTION_GLSL)
+    gsplatMaterial.getShaderChunks(SHADERLANGUAGE_WGSL).set("gsplatModifyVS", SECTION_WGSL)
+    const sectionUniform = [0, 0, 1, 0]
+    gsplatMaterial.setParameter("uSection", sectionUniform)
+    gsplatMaterial.setParameter("uSectionOffset", 0)
+    gsplatMaterial.update()
+
+    const worldToModel = new Mat4()
+    const planeNormal = new Vec3()
+    const planePoint = new Vec3()
+    const localNormal = new Vec3()
+    const localPoint = new Vec3()
+    let aimedDepth = -1
+    let uploadedWithSplat = false
+    const uploadSection = (plane: SectionPlane | null) => {
+      sectionPlaneRef.current = plane
+      const splat = splatRef.current
+      if (!plane) {
+        sectionUniform[0] = 0
+        sectionUniform[1] = 0
+        sectionUniform[2] = 1
+        sectionUniform[3] = 0
+        gsplatMaterial.setParameter("uSectionOffset", 0)
+        gsplatMaterial.update()
+        return
+      }
+      planeNormal.set(plane.normal[0], plane.normal[1], plane.normal[2])
+      planePoint.copy(planeNormal).mulScalar(plane.offset)
+      if (splat) {
+        worldToModel.copy(splat.getWorldTransform()).invert()
+        worldToModel.transformPoint(planePoint, localPoint)
+        worldToModel.transformVector(planeNormal, localNormal)
+        if (localNormal.length() > 1e-8) localNormal.normalize()
+      } else {
+        localPoint.copy(planePoint)
+        localNormal.copy(planeNormal)
+      }
+      sectionUniform[0] = localNormal.x
+      sectionUniform[1] = localNormal.y
+      sectionUniform[2] = localNormal.z
+      sectionUniform[3] = 1
+      gsplatMaterial.setParameter("uSectionOffset", localNormal.dot(localPoint))
+      gsplatMaterial.update()
+    }
+    // A new depth aims the plane along the view. The same depth leaves it in the room.
+    // The splat entity arrives later; that only rewrites the same plane into model space.
+    const onSection = () => {
+      const depth = sectionDepthRef.current
+      const splat = splatRef.current
+      const depthChanged = depth !== aimedDepth
+      const splatArrived = splat != null && !uploadedWithSplat
+      if (!depthChanged && !splatArrived) return
+      if (!depthChanged) {
+        uploadedWithSplat = true
+        uploadSection(sectionPlaneRef.current)
+        return
+      }
+      aimedDepth = depth
+      uploadedWithSplat = splat != null
+      if (depth <= 0) {
+        uploadSection(null)
+        return
+      }
+      const position = camera.getPosition()
+      const forward = camera.forward
+      uploadSection(
+        sectionPlane(
+          { x: position.x, y: position.y, z: position.z },
+          { x: forward.x, y: forward.y, z: forward.z },
+          depth,
+        ),
+      )
+    }
+    app.on("prerender", onSection)
+
     app.start()
     appRef.current = app
 
@@ -433,6 +568,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       canvas.removeEventListener("pointerdown", firstDrag)
       window.removeEventListener("keydown", onKey)
       app.off("postrender", onUpdate)
+      app.off("prerender", onSection)
       observer.disconnect()
       rig.destroy()
       rigRef.current = null
@@ -444,7 +580,14 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       maskRef.current = null
       appRef.current = null
       cameraRef.current = null
-      app.destroy()
+      sectionPlaneRef.current = null
+      try {
+        gsplatMaterial.getShaderChunks(SHADERLANGUAGE_GLSL).delete("gsplatModifyVS")
+        gsplatMaterial.getShaderChunks(SHADERLANGUAGE_WGSL).delete("gsplatModifyVS")
+        gsplatMaterial.update()
+      } finally {
+        app.destroy()
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the app is created once per src
   }, [src])
