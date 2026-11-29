@@ -77,6 +77,16 @@ When the second point lands, the tape extends from the first and the metres labe
 
 In Live 3D, **Section** sits above the view controls. The slider sets how many metres of the scan in front of the camera are hidden, so equipment behind that plane shows through. Moving the slider aims the plane along the view; it then stays in the room while you look around the cut. **Reset** puts the whole scan back. The slider and the button take the keyboard: arrows, Home and End on the slider, and the button beside it. The still frame has no cut. The depth is not part of the copied view link.
 
+## Batch scan
+
+**Scan rooms**, on the plan, walks the rooms that have a capture. Office and the loading bay stay on the list, unchecked and disabled: they have no capture yet, and the row says so.
+
+Before it starts, the card says what the pass will do. How many rooms, how many parts (a part in two rooms is counted once), and a rough time for the segmentation server that is selected. The time is 16 views in each room, at that server's own pace. Uncheck a room and the estimate changes. The same card is in the room panel, under **Scan room for more objects…**.
+
+While it runs, each room has its own row: which view it is on, a bar, and the parts found so far. The room on the plan pulses. **Cancel** stops the pass. Finished rooms keep their parts, and so does whatever the current room had already found. Rooms not started stay empty. **New scan** clears that list.
+
+The preview walks a room in about two seconds, so the pass can be watched. The time on the card is the real pace, which on sam3 is a few minutes a room. Reduced motion skips the bar's slide and the plan's pulse. A dropped server stops the pass the same way Cancel does, and keeps what was found.
+
 ## Design decisions
 
 1. **Start from the plant, not the viewer.** The engineer's question is "where", and the answer has two precisions: in world, or inventory only. Both are shown; neither pretends to be the other.
@@ -117,11 +127,7 @@ Honest split: what here mirrors the real pipeline, what is mocked, and what the 
 
 ## Deliberately not built
 
-Real segmentation · true 3D masks: Live 3D lifts the still's 2D masks, so only what the still saw is highlighted · batch sweep · parts search beyond the 13 demo records · real harmonization or similarity: aliases and matches are hand-written demo data · procurement, suppliers, ordering · auth · persistence beyond this browser.
-
-## Next
-
-- The batch sweep as an honest wait: cost before start, progress, cancel that keeps results.
+Real segmentation · true 3D masks: Live 3D lifts the still's 2D masks, so only what the still saw is highlighted · parts search beyond the 13 demo records · real harmonization or similarity: aliases and matches are hand-written demo data · procurement, suppliers, ordering · auth · persistence beyond this browser.
 
 ## Running the live world
 

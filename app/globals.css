@@ -262,10 +262,25 @@
   animation: copy-pop 180ms ease-out;
 }
 
+@keyframes sweep-room {
+  0%,
+  100% {
+    stroke-opacity: 1;
+  }
+  50% {
+    stroke-opacity: 0.35;
+  }
+}
+
+.sweep-room {
+  animation: sweep-room 1.6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overlay-pulse,
   .scan-sweep,
-  .pin-pulse {
+  .pin-pulse,
+  .sweep-room {
     animation: none;
   }
   /* Static ring instead of a pulse. */
