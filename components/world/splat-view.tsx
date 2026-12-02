@@ -4,6 +4,7 @@ import * as React from "react"
 import dynamic from "next/dynamic"
 import { TriangleAlertIcon } from "lucide-react"
 import { OBJECT_PALETTE, PLAN_CALIBRATION, worldOf, type CameraPose, type WorldObject } from "@/lib/data"
+import { beginFocus, type FocusSession } from "@/lib/focus-mode"
 import { formatCamera } from "@/lib/view-link"
 import { tourStops } from "@/lib/tour"
 import { floorY, guideSpot } from "@/lib/guide"
@@ -17,6 +18,7 @@ import { DRAWABLE, useWorld } from "@/components/world/world-provider"
 import { SplatMarkers, type MarkersHandle } from "@/components/world/splat-markers"
 import { MeasureOverlay, type MeasureOverlayHandle } from "@/components/world/measure-overlay"
 import { FloorPath, type FloorPathHandle } from "@/components/world/floor-path"
+import { FocusBack } from "@/components/world/focus-back"
 import { LoadOutline } from "@/components/world/load-outline"
 import { applyMeasureClick, type MeasureIssue, type MeasurePoint } from "@/lib/measure"
 import { OUTLINE_REVEAL_HOLD_MS, OUTLINE_REVEAL_MS, OUTLINE_REVEAL_REDUCED_MS } from "@/lib/room-outline"
@@ -52,11 +54,11 @@ function poseFromAnchor(anchor: [number, number, number]): CameraPose {
   return { target: anchor, position: [x * 0.55, y * 0.3, z * 0.55] }
 }
 
-function focusFor(o: WorldObject, stats: SplatStats | undefined): Focus | null {
+function focusFor(o: WorldObject, stats: SplatStats | undefined, look: Focus["look"]): Focus | null {
   if (!stats) return null
   const hex = OBJECT_PALETTE[o.colorIndex % OBJECT_PALETTE.length]
   const color = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
-  return { maskId: stats.maskId, near: stats.near, far: stats.far, color }
+  return { maskId: stats.maskId, near: stats.near, far: stats.far, color, look }
 }
 
 const subscribeNoop = () => () => {}
@@ -80,6 +82,8 @@ export type SplatViewHandle = {
   reset: () => void
   /** Where the camera stands and where it looks, or null before the world is up. */
   getPose: () => CameraPose | null
+  /** True once a framed object has a camera to return to. */
+  inFocus: () => boolean
 }
 
 type SplatViewProps = {
@@ -118,6 +122,13 @@ type SplatViewProps = {
    * A change aims the plane; holding the value leaves it where it was aimed.
    */
   sectionDepth?: number
+  /**
+   * Live room only. Framing an object mutes the rest of the scan and remembers the camera.
+   * The split view leaves this off: its rows own the camera.
+   */
+  focusMode?: boolean
+  /** Back and Esc. The room drops the framed object and the copied camera. */
+  onLeaveFocus?: () => void
 }
 
 export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(function SplatView(
@@ -136,14 +147,23 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     partNo = null,
     sharedPose = null,
     sectionDepth = 0,
+    focusMode = false,
+    onLeaveFocus,
   },
   handle,
 ) {
   const ref = React.useRef<SplatCanvasHandle>(null)
+  const sessionRef = React.useRef<FocusSession | null>(null)
+  const [focusing, setFocusing] = React.useState(false)
+  const publishSession = React.useCallback((session: FocusSession | null) => {
+    sessionRef.current = session
+    setFocusing((on) => (on === (session != null) ? on : session != null))
+  }, [])
   React.useImperativeHandle(handle, () => ({
     flyTo: (pose) => ref.current?.flyTo(pose),
     reset: () => ref.current?.reset(),
     getPose: () => ref.current?.getPose() ?? null,
+    inFocus: () => sessionRef.current != null,
   }))
   const markersRef = React.useRef<MarkersHandle>(null)
   const measureRef = React.useRef<MeasureOverlayHandle>(null)
@@ -312,6 +332,15 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
       appliedPose.current = null
       return
     }
+    // Back wins over a copied camera and over the fade, so the return flight is not swallowed.
+    if (focusMode && !state.framedId && sessionRef.current) {
+      const back = sessionRef.current.returnPose
+      publishSession(null)
+      homeLock.current = true
+      appliedPose.current = null
+      ref.current?.flyTo(back)
+      return
+    }
     // Let the scan finish fading over the drawing, then ease.
     if (holdOutline) return
     if (sharedPose) {
@@ -332,22 +361,30 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     if (attractRef.current && !state.framedId) return
     const anchor = state.framedId ? stats.get(state.framedId)?.anchor : undefined
     const pose = state.framedId ? (world.poses[state.framedId] ?? (anchor ? poseFromAnchor(anchor) : undefined)) : undefined
-    if (pose) {
+    if (pose && state.framedId) {
+      if (focusMode) {
+        const next = beginFocus(sessionRef.current, state.framedId, ref.current?.getPose() ?? null)
+        if (next) publishSession(next)
+      }
       homeLock.current = false
       ref.current?.flyTo(state.cardId ? besideCard(pose, world.cardTurn) : pose)
     } else if (!state.framedId && !homeLock.current) ref.current?.reset()
-  }, [state.framedId, state.cardId, status.kind, holdOutline, stats, world, sharedPose])
+  }, [state.framedId, state.cardId, status.kind, holdOutline, stats, world, sharedPose, focusMode, publishSession])
 
   // Highlight: the tour's hold, else what the pointer is on, else the found object, else a single selection.
+  // Focus mode keeps the framed object, so a hover does not steal the mute.
   // The tour does not select, frame or open the card — the tint is only the hold.
   const tourId = tour.highlight ? tour.objectId : null
-  const focusId =
-    tourId ?? state.hoveredId ?? state.framedId ?? (state.selection.length === 1 ? state.selection[0] : null)
+  const framedFocus = focusMode && state.framedId != null
+  const focusId = framedFocus
+    ? state.framedId
+    : (tourId ?? state.hoveredId ?? state.framedId ?? (state.selection.length === 1 ? state.selection[0] : null))
+  const focusLook: Focus["look"] = framedFocus ? "focus" : "highlight"
   const focusObject = state.objects.find((o) => o.id === focusId)
   React.useEffect(() => {
     if (status.kind !== "ready") return
-    ref.current?.focus(focusObject ? focusFor(focusObject, stats.get(focusObject.id)) : null)
-  }, [focusObject, stats, status.kind])
+    ref.current?.focus(focusObject ? focusFor(focusObject, stats.get(focusObject.id), focusLook) : null)
+  }, [focusObject, stats, status.kind, focusLook])
 
   // Dev only: measure poses from the console with __splat.getPose().
   React.useEffect(() => {
@@ -417,6 +454,13 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
       )}
 
       {measuring && scanSettled && <MeasureOverlay ref={measureRef} points={measurePoints} issue={measureIssue} />}
+
+      {focusMode && focusing && state.framedId && (
+        <FocusBack
+          name={state.objects.find((o) => o.id === state.framedId)?.name ?? "this object"}
+          onBack={() => onLeaveFocus?.()}
+        />
+      )}
 
       {status.kind === "error" && (
         <div role="alert" className="absolute inset-0 grid place-items-center p-6">

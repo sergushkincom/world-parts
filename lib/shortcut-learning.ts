@@ -67,7 +67,7 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: "search", group: "Navigation", action: "Find a part", hint: "Find", keys: ["/"] },
   { id: "prev-next", group: "Navigation", action: "Previous / next object", hint: "Previous or next", keys: ["↑", "↓"] },
   { id: "extend", group: "Navigation", action: "Extend the selection", hint: "Extend", keys: ["Shift", "↑", "↓"] },
-  { id: "escape", group: "Navigation", action: "Close card, clear selection, or plant", hint: "Close or back", keys: ["Esc"] },
+  { id: "escape", group: "Navigation", action: "Back from focus, close card, or plant", hint: "Close or back", keys: ["Esc"] },
   { id: "minimap-move", group: "Minimap", action: "Nudge the plan, handle focused", hint: "Move the plan", keys: ["↑", "↓", "←", "→"] },
   { id: "minimap-further", group: "Minimap", action: "Nudge the plan further", hint: "Move further", keys: ["Shift", "↑"] },
   { id: "minimap-home", group: "Minimap", action: "Back under the breadcrumb", hint: "Back", keys: ["Enter"] },

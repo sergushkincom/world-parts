@@ -9,15 +9,24 @@ const SKIP_INSIDE = "input, textarea, select, [contenteditable='true'], [role='m
 
 /**
  * Global keys: G goes to the open object, otherwise segments, / focuses search,
- * Esc steps out (card → selection → plant), ↑/↓ move through the list (and the open card),
+ * Esc steps out (focused object → card → selection → plant), ↑/↓ move through the list (and the open card),
  * Space toggles, 1/2/3 switch Gaussian view.
  */
-export function useWorldShortcuts({ onEscapeRoot }: { onEscapeRoot?: () => void } = {}) {
+export function useWorldShortcuts({
+  onEscapeRoot,
+  exitFocus,
+}: {
+  onEscapeRoot?: () => void
+  /** Live focus is on. Restores the previous camera and look. True when it did. */
+  exitFocus?: () => boolean
+} = {}) {
   const world = useWorld()
   const worldRef = React.useRef(world)
   worldRef.current = world
   const escapeRootRef = React.useRef(onEscapeRoot)
   escapeRootRef.current = onEscapeRoot
+  const exitFocusRef = React.useRef(exitFocus)
+  exitFocusRef.current = exitFocus
   const { noteKey } = useShortcutLearning()
   const noteKeyRef = React.useRef(noteKey)
   noteKeyRef.current = noteKey
@@ -55,6 +64,7 @@ export function useWorldShortcuts({ onEscapeRoot }: { onEscapeRoot?: () => void 
         case "Escape":
           e.preventDefault()
           noteKeyRef.current("escape")
+          if (exitFocusRef.current?.()) return
           if (state.cardId) closeCard()
           else if (state.selection.length || state.framedId) clearSelection()
           else escapeRootRef.current?.()
