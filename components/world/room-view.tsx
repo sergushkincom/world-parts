@@ -141,13 +141,17 @@ export function RoomView({ route }: { route: RoomRoute }) {
 }
 
 function RoomViewBody({ route }: { route: RoomRoute }) {
-  const { setRoom, state, frame } = useWorld()
+  const { setRoom, state, frame, closeCard, clearSelection } = useWorld()
   // Before anything reads `state.objects`: they are this room's objects only.
   React.useLayoutEffect(() => {
     setRoom(route.room)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- setRoom is a new function each render; the room is the key
   }, [route.room])
-  useWorldShortcuts({ onEscapeRoot: () => navigate({ level: "plant", q: route.q }) })
+  const exitFocusRef = React.useRef<() => boolean>(() => false)
+  useWorldShortcuts({
+    onEscapeRoot: () => navigate({ level: "plant", q: route.q }),
+    exitFocus: () => exitFocusRef.current(),
+  })
   const { noteKey } = useShortcutLearning()
   useObjectInHash(route)
   const sharedPose = React.useMemo(() => parseCamera(route.cam), [route.cam])
@@ -159,6 +163,16 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const [locomotion, setLocomotion] = React.useState<LocomotionMode>("orbit")
   const [measuring, setMeasuring] = React.useState(false)
   const splatRef = React.useRef<SplatViewHandle>(null)
+  const leaveFocus = React.useCallback(() => {
+    navigate({ level: "room", room: route.room, object: null, part: null, q: route.q, cam: null }, { replace: true })
+    closeCard()
+    clearSelection()
+  }, [route.room, route.q, closeCard, clearSelection])
+  exitFocusRef.current = () => {
+    if (mode !== "live" || !splatRef.current?.inFocus()) return false
+    leaveFocus()
+    return true
+  }
   const minimapRef = React.useRef<MinimapHandle>(null)
   const [liveReady, setLiveReady] = React.useState(false)
   const [viewpoint, setViewpoint] = React.useState<number | null>(null)
@@ -332,6 +346,8 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             partNo={route.part ?? null}
             sharedPose={sharedPose}
             focusDamping={sharedPose ? 0.9924 : undefined}
+            focusMode
+            onLeaveFocus={leaveFocus}
           />
         ) : (
           <Scene />

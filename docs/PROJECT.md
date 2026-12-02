@@ -22,6 +22,7 @@ Shipped on `main` and on the live site:
 - **Copy view.** In Live 3D, the view pill has a link button. It copies a URL with the current camera and the selected object. Opening that link switches to Live 3D and eases the camera into that view. The button shows **Copied** for a moment. On the still frame the button is greyed and says why. Reduced motion jumps instead of easing.
 - **Section cut.** In Live 3D, a Section slider above the view controls hides the scan in front of a chosen depth, so equipment behind it shows through. Moving the slider aims the plane along the view; it then stays in the room while you look around. Reset clears it. The slider and Reset take the keyboard. The still frame has no cut, and the depth is not part of the copied link.
 - **Batch scan.** On the plan, and in the room panel, Scan rooms walks the rooms that have a capture. Before it starts, the card shows the rooms, the parts, and a rough time for the selected server. While it runs, each room shows its progress and the parts found so far. Cancel stops the pass and keeps what was already found. Office and the loading bay have no capture, so they stay out. The preview is quicker than the time on the card. Reduced motion skips the bar's slide and the plan's pulse.
+- **Focus.** In Live 3D, framing an object keeps its splats in full colour and dims and desaturates the rest of the scan. The camera eases to that object. Back, or Esc, eases back to the camera from before the first object of that visit and restores the colour. Reduced motion jumps. The way back is this visit only. The still frame and the split view do not do this.
 
 ## Copy view link
 
@@ -39,10 +40,20 @@ The camera eases with the same flight Find uses. The idle tour stays off while `
 
 Code: `lib/view-link.ts` parses and formats `cam`. The room route in `hooks/use-hash-route.ts` carries it. `components/world/view-pill.tsx` is the button. `components/world/splat-view.tsx` flies there once the world is ready.
 
+## Focus
+
+Framing an object in Live 3D (a callout, Find, or `F`) is a visit. The object's splats stay in their captured colour. The rest of the cloud is dimmed and desaturated, in the same work-buffer pass as the hover tint. The camera eases to the object's pose. Back, on the left of the view, and Esc leave the visit: the camera eases back to where it stood before the first object, and the scan returns to full colour. Another object in the same visit does not replace that way back.
+
+Esc still clears Measure, or closes the shortcut list, before it leaves focus. On the still frame, Esc is unchanged. Reduced motion jumps both flights; the colour change is immediate either way. A copied `cam` link does not store the way back. Opening one still frames the object and mutes the rest, with no Back until a later visit starts.
+
+The split view does not enter focus. Its part rows already own the camera.
+
+Code: `lib/focus-mode.ts` is the mute and the remembered pose. `components/world/focus-back.tsx` is the button. `components/world/splat-view.tsx` flies and applies the look.
+
 ## Known gaps
 
 - Copy view does not remember Walk versus Orbit. The link restores the position and the look direction in Orbit, which is enough for the picture. It does not restore a measurement or the idle tour.
-- The find-a-part Playwright spec does not open Live 3D. Headless Chromium has no WebGL, so the camera flight is covered by the `cam` unit tests, not by that spec.
+- The find-a-part Playwright spec does not open Live 3D. Headless Chromium has no WebGL, so the camera flight is covered by the `cam` unit tests, and focus mode's way back by `lib/focus-mode.test.ts`, not by that spec.
 
 Deliberately absent, as the README records: real segmentation, true 3D masks, search beyond the demo records, procurement, auth, and persistence beyond this browser.
 
@@ -53,7 +64,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `/?room=workshop`, switch to Live 3D, move the camera, and use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view. Drag **Section** to hide the front of the scan, then look around the cut. **Reset** puts the scan back.
+Open `/?room=workshop`, switch to Live 3D, move the camera, and use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view. Drag **Section** to hide the front of the scan, then look around the cut. **Reset** puts the scan back. Frame an object: it stays in colour, the rest of the scan fades to grey, and **Back** or Esc returns the camera.
 
 On the plan, **Scan rooms** shows the rooms, the parts and a rough time before it starts. Cancel keeps the parts already found. Office and the loading bay stay disabled.
 

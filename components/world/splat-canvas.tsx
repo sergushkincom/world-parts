@@ -35,6 +35,7 @@ import { attachWalkRig, type WalkRig } from "@/components/world/walk-rig"
 import { WalkPad } from "@/components/world/walk-pad"
 import { createSurfacePicker, type SurfacePick } from "@/components/world/splat-pick"
 import { isMeasureTap } from "@/lib/measure"
+import { focusMuteGlsl } from "@/lib/focus-mode"
 import { sectionHides, sectionPlane, type SectionPlane } from "@/lib/section"
 
 export type CameraPose = { position: [number, number, number]; target: [number, number, number] }
@@ -52,19 +53,29 @@ export type SplatStatus =
 export type ScreenPoint = { x: number; y: number; visible: boolean; inFront: boolean }
 export type Project = (p: [number, number, number]) => ScreenPoint
 
-/** Light up the splats of one object: inside its still-frame mask and within its depth band. The rest dims. */
-export type Focus = { maskId: number; near: number; far: number; color: [number, number, number] }
+/**
+ * Light up the splats of one object: inside its still-frame mask and within its depth band.
+ * `highlight` tints that object and dims the rest. `focus` leaves it in full colour and mutes the rest.
+ */
+export type Focus = {
+  maskId: number
+  near: number
+  far: number
+  color: [number, number, number]
+  look: "highlight" | "focus"
+}
 
 /**
- * Per-splat tint, written into PlayCanvas's splat work buffer (`setWorkBufferModifier`), re-run only when the
+ * Per-splat colour, written into PlayCanvas's splat work buffer (`setWorkBufferModifier`), re-run only when the
  * focus changes. Each splat is projected into the still with the still's camera; it's part of the object when
  * it lands on the object's colour in the ID mask and sits in the object's depth band (not the wall behind).
+ * `uFocusTint.a` picks the look: highlight tints, focus mutes. The mute matches `lib/focus-mode.ts`.
  */
 const FOCUS_GLSL = /* glsl */ `
 uniform sampler2D uObjectMask;
 // Packed in two vec4s: separate float uniforms next to the sampler didn't reach this pass.
 uniform vec4 uFocusBand; // mask id, near, far, on
-uniform vec4 uFocusTint; // rgb
+uniform vec4 uFocusTint; // rgb, look (0 highlight, 1 focus)
 ${STILL_PROJECT_GLSL}
 void modifySplatCenter(inout vec3 center) {
 }
@@ -77,6 +88,10 @@ void modifySplatColor(vec3 center, inout vec4 color) {
   float maskId = texture(uObjectMask, clamp(stillUv, 0.0, 1.0)).r * 255.0;
   float inFrame = step(0.0, stillUv.x) * step(0.0, stillUv.y) * step(stillUv.x, 1.0) * step(stillUv.y, 1.0);
   float onObject = inFrame * step(abs(maskId - uFocusBand.x), 0.5) * step(uFocusBand.y, dist) * step(dist, uFocusBand.z);
+  if (uFocusTint.a > 0.5) {
+    ${focusMuteGlsl()}
+    return;
+  }
   color.rgb = mix(color.rgb * 0.5, mix(color.rgb, uFocusTint.rgb, 0.6), onObject);
 }
 `
@@ -239,7 +254,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       const gsplat = splatRef.current?.gsplat
       if (!gsplat) return
       gsplat.setParameter("uFocusBand", focus ? [focus.maskId, focus.near, focus.far, 1] : [0, 0, 0, 0])
-      if (focus) gsplat.setParameter("uFocusTint", [...focus.color, 0])
+      if (focus) gsplat.setParameter("uFocusTint", [...focus.color, focus.look === "focus" ? 1 : 0])
       gsplat.workBufferUpdate = WORKBUFFER_UPDATE_ONCE
     },
     setObjectMask: (mask) => {
@@ -420,6 +435,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       app.root.addChild(splat)
       splat.gsplat!.setWorkBufferModifier({ glsl: FOCUS_GLSL })
       splat.gsplat!.setParameter("uFocusBand", [0, 0, 0, 0])
+      splat.gsplat!.setParameter("uFocusTint", [0, 0, 0, 0])
       splatRef.current = splat
       statusRef.current({ kind: "ready" })
     })
