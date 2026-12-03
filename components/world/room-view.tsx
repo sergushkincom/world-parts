@@ -15,6 +15,8 @@ import { DRAWABLE, useWorld } from "@/components/world/world-provider"
 import { ObjectCard } from "@/components/world/object-card"
 import { RoomChrome } from "@/components/world/room-chrome"
 import type { MinimapHandle } from "@/components/world/room-minimap"
+import type { RoomMapHandle } from "@/components/world/room-object-map"
+import { sameAnchors, type FloorPoint } from "@/lib/room-map"
 import { Scene } from "@/components/world/scene"
 import { SegmentationPanel } from "@/components/world/segmentation-panel"
 import { SplatView, type SplatViewHandle } from "@/components/world/splat-view"
@@ -174,6 +176,11 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     return true
   }
   const minimapRef = React.useRef<MinimapHandle>(null)
+  const roomMapRef = React.useRef<RoomMapHandle>(null)
+  const [anchors, setAnchors] = React.useState<Record<string, FloorPoint>>({})
+  const onAnchors = React.useCallback((next: Record<string, FloorPoint>) => {
+    setAnchors((prev) => (sameAnchors(prev, next) ? prev : next))
+  }, [])
   const [liveReady, setLiveReady] = React.useState(false)
   const [viewpoint, setViewpoint] = React.useState<number | null>(null)
   const [visited, setVisited] = React.useState<number[]>([])
@@ -242,6 +249,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     setVisited([])
     setMeasuring(false)
     setSectionDepth(0)
+    setAnchors({})
   }, [route.room])
 
   React.useEffect(() => {
@@ -310,6 +318,8 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           onQuality={setQuality}
           showOrbitHint={mode === "live" && liveReady && !orbitHintSeen}
           minimapRef={minimapRef}
+          roomMapRef={roomMapRef}
+          anchors={anchors}
           live={mode === "live" && liveReady}
           viewpoint={viewpoint}
           visited={visited}
@@ -336,7 +346,11 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
               setMode("still")
               setMeasuring(false)
             }}
-            onCamera={(view) => minimapRef.current?.setCamera(view)}
+            onCamera={(view) => {
+              minimapRef.current?.setCamera(view)
+              roomMapRef.current?.setCamera(view)
+            }}
+            onAnchors={onAnchors}
             onReadyChange={setLiveReady}
             onFirstDrag={dismissOrbitHint}
             onAttractChange={setTouring}

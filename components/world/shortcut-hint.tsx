@@ -7,7 +7,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { useShortcutLearning } from "@/hooks/use-shortcut-learning"
 
 /**
- * The chip's home is centered above the pill. If the minimap or a door button covers
+ * The chip's home is centered above the pill. If a map or a door button covers
  * that spot, the slot slides aside so the tip stays readable and those controls stay put.
  */
 export function HintSlot({ active, children }: { active: boolean; children: React.ReactNode }) {
@@ -40,7 +40,7 @@ export function HintSlot({ active, children }: { active: boolean; children: Reac
       }
       let dx = 0
       let dy = 0
-      for (const selector of ["[data-minimap-card]", "[aria-label='Doors']"]) {
+      for (const selector of ["[data-minimap-card]", "[data-room-map]", "[aria-label='Doors']"]) {
         const node = document.querySelector(selector)
         if (!node) continue
         const bounds = node.getBoundingClientRect()
