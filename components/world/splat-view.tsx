@@ -90,6 +90,8 @@ type SplatViewProps = {
   onFallback: () => void
   /** Every frame: where the camera stands and looks on the floor. For the minimap; write to the DOM, not state. */
   onCamera?: (view: CameraView) => void
+  /** Object centres, once the masks have been lifted. The room map draws these instead of a sketch. */
+  onAnchors?: (anchors: Record<string, { x: number; z: number }>) => void
   onReadyChange?: (ready: boolean) => void
   /** First drag in the live world. Dismisses the one-time orbit hint. */
   onFirstDrag?: () => void
@@ -135,6 +137,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
   {
     onFallback,
     onCamera,
+    onAnchors,
     onReadyChange,
     onFirstDrag,
     pixelRatio,
@@ -226,6 +229,15 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
   )
   const maskKey = maskObjects.map((o) => o.id).join(",")
   const [stats, setStats] = React.useState<Map<string, SplatStats>>(new Map())
+  const anchorsCb = React.useRef(onAnchors)
+  anchorsCb.current = onAnchors
+  React.useEffect(() => {
+    const report = anchorsCb.current
+    if (!report) return
+    const next: Record<string, { x: number; z: number }> = {}
+    for (const [id, stat] of stats) next[id] = { x: stat.anchor[0], z: stat.anchor[2] }
+    report(next)
+  }, [stats])
   React.useEffect(() => {
     if (status.kind !== "ready" || !maskObjects.length) return
     const mask = drawIdMask(maskObjects)

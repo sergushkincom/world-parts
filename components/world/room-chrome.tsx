@@ -6,6 +6,8 @@ import { ROOMS, type RoomId } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { useShortcutLearning } from "@/hooks/use-shortcut-learning"
 import { RoomMinimap, type MinimapHandle } from "@/components/world/room-minimap"
+import { RoomObjectMap, type RoomMapHandle } from "@/components/world/room-object-map"
+import type { FloorPoint } from "@/lib/room-map"
 import { RoomBreadcrumb } from "@/components/world/room-nav"
 import { RoomSearch } from "@/components/world/room-search"
 import { HintSlot, ShortcutHint } from "@/components/world/shortcut-hint"
@@ -35,6 +37,8 @@ export function RoomChrome({
   onQuality,
   showOrbitHint,
   minimapRef,
+  roomMapRef,
+  anchors,
   live,
   viewpoint,
   visited,
@@ -66,6 +70,9 @@ export function RoomChrome({
   onQuality: (quality: SplatQuality) => void
   showOrbitHint: boolean
   minimapRef: React.RefObject<MinimapHandle | null>
+  roomMapRef: React.RefObject<RoomMapHandle | null>
+  /** Splat centres, once Live 3D has lifted them. Empty on the still frame. */
+  anchors: Record<string, FloorPoint>
   live: boolean
   viewpoint: number | null
   visited: number[]
@@ -151,6 +158,13 @@ export function RoomChrome({
           visited={visited}
           onViewpoint={onViewpoint}
           find={find}
+        />
+        <RoomObjectMap
+          ref={roomMapRef}
+          roomId={roomId}
+          live={live}
+          anchors={anchors}
+          walking={mode === "live" && locomotion === "walk"}
         />
       </div>
 
