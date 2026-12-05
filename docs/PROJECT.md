@@ -20,7 +20,7 @@ Shipped on `main` and on the live site:
 - Object callouts in Live 3D. The still frame keeps the pill labels.
 - State in the URL (`room`, `object`, `part`, `q`, `view`, `pin`) so a link opens the same place.
 - **Copy view.** In Live 3D, the view pill has a link button. It copies a URL with the current camera and the selected object. Opening that link switches to Live 3D and eases the camera into that view. The button shows **Copied** for a moment. On the still frame the button is greyed and says why. Reduced motion jumps instead of easing.
-- **Section cut.** In Live 3D, a Section slider above the view controls hides the scan in front of a chosen depth, so equipment behind it shows through. Moving the slider aims the plane along the view; it then stays in the room while you look around. Reset clears it. The slider and Reset take the keyboard. The still frame has no cut, and the depth is not part of the copied link.
+- **Section cut.** In Live 3D, Section sits above the view controls. X, Y and Z choose the axis. The slider moves a plane through the room and hides the scan it has passed, so equipment beyond the cut shows through. Splats on the plane take a pale edge. Reset clears the cut at once. The slider, the axis and Reset take the keyboard, and the slider takes a touch drag. The still frame has no cut, and the cut is not part of the copied link.
 - **Batch scan.** On the plan, and in the room panel, Scan rooms walks the rooms that have a capture. Before it starts, the card shows the rooms, the parts, and a rough time for the selected server. While it runs, each room shows its progress and the parts found so far. Cancel stops the pass and keeps what was already found. Office and the loading bay have no capture, so they stay out. The preview is quicker than the time on the card. Reduced motion skips the bar's slide and the plan's pulse.
 - **Focus.** In Live 3D, framing an object keeps its splats in full colour and dims and desaturates the rest of the scan. The camera eases to that object. Back, or Esc, eases back to the camera from before the first object of that visit and restores the colour. Reduced motion jumps. The way back is this visit only. The still frame and the split view do not do this.
 - **Room map.** A small top-down map in the bottom-left of the scene draws each object as a shape, and a dot with a view cone for the camera. The cone follows the camera in Live 3D, a few times a second, and stays at the door on the still frame. Click a shape, or focus it and press Enter, and the camera flies to that object the same way Focus does. Arrow keys move between shapes. Hide collapses the map to an icon. Reduced motion jumps. The split view does not show it.
@@ -51,12 +51,23 @@ The split view does not enter focus. Its part rows already own the camera.
 
 Code: `lib/focus-mode.ts` is the mute and the remembered pose. `components/world/focus-back.tsx` is the button. `components/world/splat-view.tsx` flies and applies the look.
 
+## Section cut
+
+X, Y or Z. The slider is how far the plane has travelled in from the outside of the room, in metres. Zero is off.
+
+X hides the positive-X side. Y hides everything above the plane. Z hides the door side, toward the camera at z = 0. The plane then stays put while you look around. Splats within a tenth of a metre of the plane, on the side that stays, take a pale edge so the cut reads. Reset clears the cut at once. There is no extra motion to reduce: the plane follows the slider.
+
+X and Z run between the calibrated walls. Y is a band around the scan camera, not a measured ceiling. The still frame has no cut. The split view does not show the control. The cut is not stored on a copied view link.
+
+Code: `lib/section.ts` is the plane. `components/world/section-cut.tsx` is the control. The clip and the edge are a PlayCanvas splat shader in `components/world/splat-canvas.tsx`.
+
 ## Known gaps
 
 - Copy view does not remember Walk versus Orbit. The link restores the position and the look direction in Orbit, which is enough for the picture. It does not restore a measurement or the idle tour.
 - The find-a-part Playwright spec does not open Live 3D. Headless Chromium has no WebGL, so the camera flight is covered by the `cam` unit tests, and focus mode's way back by `lib/focus-mode.test.ts`, not by that spec.
 - The room map places a workshop object from its measured pose. Other rooms sketch the still-frame mask into the walls until Live 3D has lifted a centre, and that centre then replaces the sketch. The sketch keeps left and near. It is not a measured plan.
 - The split view does not show the room map. Clicking a shape, and Enter, are covered on the still frame by `e2e/room-map.spec.ts`. The flight itself is the focus-mode camera.
+- The section cut's Y extent is a band around the scan camera, not a measured floor and ceiling. Headless Chromium has no WebGL, so the plane is covered by `lib/section.test.ts`, not by the find-a-part spec.
 
 Deliberately absent, as the README records: real segmentation, true 3D masks, search beyond the demo records, procurement, auth, and persistence beyond this browser.
 
@@ -67,7 +78,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `/?room=workshop`, switch to Live 3D, move the camera, and use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view. Drag **Section** to hide the front of the scan, then look around the cut. **Reset** puts the scan back. Frame an object: it stays in colour, the rest of the scan fades to grey, and **Back** or Esc returns the camera.
+Open `/?room=workshop`, switch to Live 3D, move the camera, and use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view. Choose **X**, **Y** or **Z** and drag **Section** to move a plane through the scan. **Reset** puts the scan back. Frame an object: it stays in colour, the rest of the scan fades to grey, and **Back** or Esc returns the camera.
 
 The room map is the bottom-left corner. Click a shape, or focus it and press Enter. On the still frame the picture moves to that object. In Live 3D the camera flies, and the dot follows as you look around. Hide collapses the map.
 

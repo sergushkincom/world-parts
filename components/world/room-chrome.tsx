@@ -13,6 +13,7 @@ import { RoomSearch } from "@/components/world/room-search"
 import { HintSlot, ShortcutHint } from "@/components/world/shortcut-hint"
 import { ShortcutsPanel } from "@/components/world/shortcuts-panel"
 import { SectionCut } from "@/components/world/section-cut"
+import type { SectionCutState, SectionSpan } from "@/lib/section"
 import { ViewPill } from "@/components/world/view-pill"
 import type { SplatQuality } from "@/lib/splat-quality"
 import type { LocomotionMode } from "@/lib/walk"
@@ -50,8 +51,9 @@ export function RoomChrome({
   hintBlocked,
   onResetOrbit,
   showTourHint,
-  sectionDepth,
-  onSectionDepth,
+  sectionCut,
+  sectionSpan,
+  onSectionCut,
 }: {
   roomId: RoomId
   q: string
@@ -88,9 +90,11 @@ export function RoomChrome({
   onResetOrbit: () => void
   /** Idle tour is running. Its line replaces the orbit hint until the viewer takes the camera. */
   showTourHint: boolean
-  /** Metres of live scan hidden in front of the camera. 0 is off. */
-  sectionDepth: number
-  onSectionDepth: (depth: number) => void
+  /** Axis and metres of the live section plane. 0 metres is off. */
+  sectionCut: SectionCutState
+  /** How far the plane can travel in this room. */
+  sectionSpan: SectionSpan
+  onSectionCut: (cut: SectionCutState) => void
 }) {
   const roomName = ROOMS.find((r) => r.id === roomId)?.name ?? "Room"
   const [searchOpen, setSearchOpen] = React.useState(false)
@@ -188,7 +192,7 @@ export function RoomChrome({
         <ShortcutHint />
       </HintSlot>
 
-      {mode === "live" && <SectionCut depth={sectionDepth} onDepth={onSectionDepth} />}
+      {mode === "live" && <SectionCut cut={sectionCut} span={sectionSpan} onChange={onSectionCut} />}
       <ViewPill
         mode={mode}
         onMode={onMode}

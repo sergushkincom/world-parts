@@ -36,7 +36,14 @@ import { WalkPad } from "@/components/world/walk-pad"
 import { createSurfacePicker, type SurfacePick } from "@/components/world/splat-pick"
 import { isMeasureTap } from "@/lib/measure"
 import { focusMuteGlsl } from "@/lib/focus-mode"
-import { sectionHides, sectionPlane, type SectionPlane } from "@/lib/section"
+import {
+  SECTION_EDGE_METRES,
+  axisSectionPlane,
+  sectionHides,
+  type SectionCutState,
+  type SectionPlane,
+  type SectionSpan,
+} from "@/lib/section"
 
 export type CameraPose = { position: [number, number, number]; target: [number, number, number] }
 
@@ -97,13 +104,15 @@ void modifySplatColor(vec3 center, inout vec4 color) {
 `
 
 /**
- * Render-pass clip. Runs every draw, so the plane can sit still in the room without rebuilding the
- * work buffer. `center` here is the splat's model position. `uSection.w` is 0 when the cut is off.
- * Splats on the camera side of the plane lose their size and their alpha, so the draw drops them.
+ * Render-pass clip. Runs every draw, so the plane can move without rebuilding the work buffer.
+ * `center` here is the splat's model position. `uSection.w` is 0 when the cut is off.
+ * Splats on the hidden side lose their size and their alpha. Splats within `uSectionEdge` metres
+ * of the plane, on the side that stays, take a pale cap. That band is `sectionBand` in lib/section.ts.
  */
 const SECTION_GLSL = /* glsl */ `
 uniform vec4 uSection;
 uniform float uSectionOffset;
+uniform float uSectionEdge;
 void modifySplatCenter(inout vec3 center) {
 }
 void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout vec4 rotation, inout vec3 scale) {
@@ -112,13 +121,22 @@ void modifySplatRotationScale(vec3 originalCenter, vec3 modifiedCenter, inout ve
 }
 void modifySplatColor(vec3 center, inout vec4 color) {
   if (uSection.w < 0.5) return;
-  if (dot(center, uSection.xyz) < uSectionOffset) color.a = 0.0;
+  float side = dot(center, uSection.xyz) - uSectionOffset;
+  if (side < 0.0) {
+    color.a = 0.0;
+    return;
+  }
+  if (uSectionEdge > 0.0 && side < uSectionEdge) {
+    float t = 1.0 - side / uSectionEdge;
+    color.rgb = mix(color.rgb, vec3(0.73, 0.83, 0.91), t * 0.92);
+  }
 }
 `
 
 const SECTION_WGSL = /* wgsl */ `
 uniform uSection: vec4f;
 uniform uSectionOffset: f32;
+uniform uSectionEdge: f32;
 fn modifySplatCenter(center: ptr<function, vec3f>) {
 }
 fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotation: ptr<function, vec4f>, scale: ptr<function, vec3f>) {
@@ -129,8 +147,15 @@ fn modifySplatRotationScale(originalCenter: vec3f, modifiedCenter: vec3f, rotati
 }
 fn modifySplatColor(center: vec3f, color: ptr<function, vec4f>) {
   if (uniform.uSection.w < 0.5) { return; }
-  if (dot(center, uniform.uSection.xyz) < uniform.uSectionOffset) {
+  let side = dot(center, uniform.uSection.xyz) - uniform.uSectionOffset;
+  if (side < 0.0) {
     (*color).a = 0.0;
+    return;
+  }
+  if (uniform.uSectionEdge > 0.0 && side < uniform.uSectionEdge) {
+    let t = 1.0 - side / uniform.uSectionEdge;
+    let cap = vec3f(0.73, 0.83, 0.91);
+    *color = vec4f(mix((*color).rgb, cap, t * 0.92), (*color).a);
   }
 }
 `
@@ -175,10 +200,12 @@ type Props = {
   measuring?: boolean
   onMeasurePick?: (pick: SurfacePick) => void
   /**
-   * Metres of scan to hide in front of the camera. 0 is the whole scan. A new value aims the plane
-   * along the current view; the same value leaves that plane where it is.
+   * Axis and metres of the section plane. 0 metres leaves the scan whole.
+   * The plane stays on that axis while the camera moves.
    */
-  sectionDepth?: number
+  sectionCut?: SectionCutState
+  /** Room extent the plane travels through. X and Z are the walls; Y is a band around the camera. */
+  sectionSpan?: SectionSpan
   /**
    * Called every frame after the camera moved, with a projector for 3D points and where the camera stands and
    * looks on the floor. Write to the DOM here, not to state.
@@ -210,7 +237,8 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
     measuring = false,
     onMeasurePick,
     revealed = true,
-    sectionDepth = 0,
+    sectionCut = { axis: "z", metres: 0 },
+    sectionSpan = { minX: -4, maxX: 4, minY: -1.8, maxY: 2.2, minZ: -12, maxZ: 0 },
   },
   ref,
 ) {
@@ -245,8 +273,10 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
   const pickApi = React.useRef<ReturnType<typeof createSurfacePicker> | null>(null)
   const measurePickRef = React.useRef(onMeasurePick)
   measurePickRef.current = onMeasurePick
-  const sectionDepthRef = React.useRef(sectionDepth)
-  sectionDepthRef.current = sectionDepth
+  const sectionCutRef = React.useRef(sectionCut)
+  sectionCutRef.current = sectionCut
+  const sectionSpanRef = React.useRef(sectionSpan)
+  sectionSpanRef.current = sectionSpan
   const sectionPlaneRef = React.useRef<SectionPlane | null>(null)
 
   React.useImperativeHandle(ref, () => ({
@@ -456,6 +486,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
     const sectionUniform = [0, 0, 1, 0]
     gsplatMaterial.setParameter("uSection", sectionUniform)
     gsplatMaterial.setParameter("uSectionOffset", 0)
+    gsplatMaterial.setParameter("uSectionEdge", SECTION_EDGE_METRES)
     gsplatMaterial.update()
 
     const worldToModel = new Mat4()
@@ -463,7 +494,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
     const planePoint = new Vec3()
     const localNormal = new Vec3()
     const localPoint = new Vec3()
-    let aimedDepth = -1
+    let stamp = ""
     let uploadedWithSplat = false
     const uploadSection = (plane: SectionPlane | null) => {
       sectionPlaneRef.current = plane
@@ -495,34 +526,22 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       gsplatMaterial.setParameter("uSectionOffset", localNormal.dot(localPoint))
       gsplatMaterial.update()
     }
-    // A new depth aims the plane along the view. The same depth leaves it in the room.
-    // The splat entity arrives later; that only rewrites the same plane into model space.
+    // The plane is axis-aligned and stays in the room. The splat entity arrives later;
+    // that only rewrites the same plane into model space. The uniform changes when the
+    // cut changes, not every frame.
     const onSection = () => {
-      const depth = sectionDepthRef.current
+      const cut = sectionCutRef.current
+      const plane = axisSectionPlane(cut.axis, cut.metres, sectionSpanRef.current)
+      const next = plane
+        ? `${plane.normal[0]},${plane.normal[1]},${plane.normal[2]},${plane.offset.toFixed(4)}`
+        : "off"
       const splat = splatRef.current
-      const depthChanged = depth !== aimedDepth
+      const changed = next !== stamp
       const splatArrived = splat != null && !uploadedWithSplat
-      if (!depthChanged && !splatArrived) return
-      if (!depthChanged) {
-        uploadedWithSplat = true
-        uploadSection(sectionPlaneRef.current)
-        return
-      }
-      aimedDepth = depth
+      if (!changed && !splatArrived) return
+      stamp = next
       uploadedWithSplat = splat != null
-      if (depth <= 0) {
-        uploadSection(null)
-        return
-      }
-      const position = camera.getPosition()
-      const forward = camera.forward
-      uploadSection(
-        sectionPlane(
-          { x: position.x, y: position.y, z: position.z },
-          { x: forward.x, y: forward.y, z: forward.z },
-          depth,
-        ),
-      )
+      uploadSection(plane)
     }
     app.on("prerender", onSection)
 

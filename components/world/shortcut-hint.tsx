@@ -40,7 +40,7 @@ export function HintSlot({ active, children }: { active: boolean; children: Reac
       }
       let dx = 0
       let dy = 0
-      for (const selector of ["[data-minimap-card]", "[data-room-map]", "[aria-label='Doors']"]) {
+      for (const selector of ["[data-minimap-card]", "[data-room-map]", "[data-section-cut]", "[data-room-toolbar]", "[aria-label='Doors']"]) {
         const node = document.querySelector(selector)
         if (!node) continue
         const bounds = node.getBoundingClientRect()

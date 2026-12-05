@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { DOORS, ROOMS, STORAGE_KEYS, VIEWPOINTS, isScanned, worldOf, type RoomId, type WorldObject } from "@/lib/data"
+import { DOORS, PLAN_CALIBRATION, ROOMS, STORAGE_KEYS, VIEWPOINTS, isScanned, worldOf, type RoomId, type WorldObject } from "@/lib/data"
+import { sectionSpan, type SectionCutState } from "@/lib/section"
 import type { LocomotionMode } from "@/lib/walk"
 import { planMapper } from "@/lib/minimap"
 import { readJSON, writeJSON } from "@/lib/storage"
@@ -188,7 +189,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const [quality, setQuality] = useSplatQuality()
   const [toast, setToast] = React.useState<string | null>(null)
   const [touring, setTouring] = React.useState(false)
-  const [sectionDepth, setSectionDepth] = React.useState(0)
+  const [sectionCut, setSectionCut] = React.useState<SectionCutState>({ axis: "z", metres: 0 })
   const toastTimer = React.useRef(0)
 
   const notify = React.useCallback((message: string) => {
@@ -248,7 +249,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     setViewpoint(null)
     setVisited([])
     setMeasuring(false)
-    setSectionDepth(0)
+    setSectionCut({ axis: "z", metres: 0 })
     setAnchors({})
   }, [route.room])
 
@@ -295,7 +296,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   return (
     <div
       className="flex h-full flex-col panel:flex-row"
-      style={{ "--section-chrome": mode === "live" ? "2.75rem" : "0px" } as React.CSSProperties}
+      style={{ "--section-chrome": mode === "live" ? "5.75rem" : "0px" } as React.CSSProperties}
     >
       <main className="relative min-h-0 flex-1">
         <h1 className="sr-only">{`world-parts — ${roomName.toLowerCase()}, segmented scene`}</h1>
@@ -333,8 +334,12 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           hintBlocked={toast !== null}
           onResetOrbit={clearOrbitHint}
           showTourHint={mode === "live" && touring}
-          sectionDepth={sectionDepth}
-          onSectionDepth={setSectionDepth}
+          sectionCut={sectionCut}
+          sectionSpan={sectionSpan(
+            PLAN_CALIBRATION[route.room]?.world ?? [[-4, -12], [4, 0]],
+            worldOf(route.room).home.position[1],
+          )}
+          onSectionCut={setSectionCut}
         />
         {mode === "live" ? (
           <SplatView
@@ -356,7 +361,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             onAttractChange={setTouring}
             locomotion={mode === "live" ? locomotion : "orbit"}
             measuring={mode === "live" && measuring}
-            sectionDepth={sectionDepth}
+            sectionCut={sectionCut}
             partNo={route.part ?? null}
             sharedPose={sharedPose}
             focusDamping={sharedPose ? 0.9924 : undefined}

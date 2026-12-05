@@ -1,10 +1,16 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import {
+  SECTION_EDGE_METRES,
   SECTION_MAX_METRES,
+  axisSectionPlane,
   clampSectionDepth,
+  clampSectionMetres,
+  sectionBand,
   sectionHides,
   sectionPlane,
+  sectionSpan,
+  sectionTravel,
   sectionValueLabel,
   sectionValueText,
 } from "./section.ts"
@@ -66,5 +72,72 @@ describe("section plane", () => {
     assert.ok(plane)
     assert.equal(sectionHides({ x: 0, y: 0, z: -1 }, plane), true)
     assert.equal(sectionHides({ x: 0, y: 0, z: -3 }, plane), false)
+  })
+})
+
+const workshop = sectionSpan(
+  [
+    [-2.8, -12.3],
+    [2.8, 0],
+  ],
+  0,
+)
+
+describe("axis section", () => {
+  it("measures each axis from the room, and a band around eye height", () => {
+    assert.equal(sectionTravel(workshop, "x"), 5.6)
+    assert.equal(sectionTravel(workshop, "z"), 12.3)
+    assert.equal(sectionTravel(workshop, "y"), 4)
+    assert.equal(workshop.minY, -1.8)
+    assert.equal(workshop.maxY, 2.2)
+  })
+
+  it("treats a bad distance as off, and will not travel past the far wall", () => {
+    assert.equal(clampSectionMetres(0, 5), 0)
+    assert.equal(clampSectionMetres(Number.NaN, 5), 0)
+    assert.equal(clampSectionMetres(9, 5.6), 5.6)
+    assert.equal(sectionValueText(0, 5.6), "Off")
+    assert.equal(sectionValueText(2.5, 5.6), "2.5 m")
+    assert.equal(sectionValueLabel(2.5, 5.6), "2.5 metres")
+    assert.equal(axisSectionPlane("z", 0, workshop), null)
+  })
+
+  it("hides the side the plane has passed on each axis", () => {
+    const x = axisSectionPlane("x", 1, workshop)
+    assert.ok(x)
+    // Plane at x = 1.8. The positive-X sliver is gone.
+    assert.equal(sectionHides({ x: 2.2, y: 0, z: -4 }, x), true)
+    assert.equal(sectionHides({ x: 1.8, y: 0, z: -4 }, x), false)
+    assert.equal(sectionHides({ x: 0, y: 0, z: -4 }, x), false)
+
+    const y = axisSectionPlane("y", 1.4, workshop)
+    assert.ok(y)
+    // Plane at y = 0.8. Everything above it is gone.
+    assert.equal(sectionHides({ x: 0, y: 1.2, z: -4 }, y), true)
+    assert.equal(sectionHides({ x: 0, y: 0.2, z: -4 }, y), false)
+
+    const z = axisSectionPlane("z", 4, workshop)
+    assert.ok(z)
+    // Plane at z = -4. The door side, toward z = 0, is gone.
+    assert.equal(sectionHides({ x: 0, y: 0, z: -2 }, z), true)
+    assert.equal(sectionHides({ x: 1, y: 0.4, z: -2 }, z), true)
+    assert.equal(sectionHides({ x: 0, y: 0, z: -4 }, z), false)
+    assert.equal(sectionHides({ x: 0, y: 0, z: -6 }, z), false)
+  })
+
+  it("stops on the far wall when the slider runs out of room", () => {
+    const z = axisSectionPlane("z", 100, workshop)
+    assert.ok(z)
+    assert.equal(sectionHides({ x: 0, y: 0, z: -12 }, z), true)
+    assert.equal(sectionHides({ x: 0, y: 0, z: -12.3 }, z), false)
+  })
+
+  it("tints a thin cap on the kept side and hides the other", () => {
+    const z = axisSectionPlane("z", 4, workshop)
+    assert.ok(z)
+    assert.equal(sectionBand({ x: 0, y: 0, z: -2 }, z), "hidden")
+    assert.equal(sectionBand({ x: 0, y: 0, z: -4 }, z), "cap")
+    assert.equal(sectionBand({ x: 0, y: 0, z: -4 - SECTION_EDGE_METRES / 2 }, z), "cap")
+    assert.equal(sectionBand({ x: 0, y: 0, z: -4 - SECTION_EDGE_METRES - 0.01 }, z), "kept")
   })
 })
