@@ -8,6 +8,7 @@ import { beginFocus, type FocusSession } from "@/lib/focus-mode"
 import { formatCamera } from "@/lib/view-link"
 import { tourStops } from "@/lib/tour"
 import { floorY, guideSpot } from "@/lib/guide"
+import { sectionSpan, type SectionCutState } from "@/lib/section"
 import { roomAabb, type LocomotionMode } from "@/lib/walk"
 import { drawIdMask, measureObjects, type MaskObject, type SplatStats } from "@/lib/splat-mask"
 import type { CameraView } from "@/lib/minimap"
@@ -120,10 +121,10 @@ type SplatViewProps = {
    */
   sharedPose?: CameraPose | null
   /**
-   * Metres of the scan to hide in front of the camera. 0 shows the whole scan.
-   * A change aims the plane; holding the value leaves it where it was aimed.
+   * Axis and metres of the section plane. 0 metres shows the whole scan.
+   * The plane stays on that axis while the camera moves.
    */
-  sectionDepth?: number
+  sectionCut?: SectionCutState
   /**
    * Live room only. Framing an object mutes the rest of the scan and remembers the camera.
    * The split view leaves this off: its rows own the camera.
@@ -149,7 +150,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     measuring = false,
     partNo = null,
     sharedPose = null,
-    sectionDepth = 0,
+    sectionCut,
     focusMode = false,
     onLeaveFocus,
   },
@@ -445,7 +446,8 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
         locomotion={locomotion}
         bounds={bounds}
         measuring={measuring}
-        sectionDepth={sectionDepth}
+        sectionCut={sectionCut}
+        sectionSpan={sectionSpan(PLAN_CALIBRATION[state.roomId]?.world ?? [[-4, -12], [4, 0]], world.home.position[1])}
         onMeasurePick={onMeasurePick}
         onStatus={setStatus}
         onFirstInteraction={onFirstDrag}

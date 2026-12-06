@@ -310,3 +310,109 @@
     transition: none;
   }
 }
+
+/* Section cut. The hatch is the part of the scan the plane has already removed.
+   The thumb is the plane, edge on. No transition: the drag is the motion, and
+   Reset is a requestAnimationFrame that jumps under prefers-reduced-motion.
+   Below 900px the view pill is taller, so the bar sits higher to clear it. */
+[data-section-cut] {
+  bottom: max(3.65rem, calc(env(safe-area-inset-bottom) + 2.9rem));
+}
+
+@media (max-width: 899px) {
+  [data-section-cut] {
+    bottom: max(4.85rem, calc(env(safe-area-inset-bottom) + 4.1rem));
+  }
+}
+[data-section-cut] .section-track {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  height: 2rem;
+  align-items: center;
+}
+
+[data-section-cut] .section-track-rule,
+[data-section-cut] .section-track-cut {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 6px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+[data-section-cut] .section-track-rule {
+  right: 0;
+  background: rgb(233 234 236 / 0.16);
+}
+
+[data-section-cut] .section-track-cut {
+  width: calc(var(--cut, 0) * 100%);
+  background-color: rgb(90 162 255 / 0.45);
+  background-image: repeating-linear-gradient(-58deg, transparent 0 3px, rgb(233 234 236 / 0.72) 3px 4px);
+}
+
+[data-section-cut] .section-range {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 2rem;
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  touch-action: none;
+}
+
+[data-section-cut] .section-range:focus {
+  outline: none;
+}
+
+[data-section-cut] .section-range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+[data-section-cut] .section-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+[data-section-cut] .section-range::-webkit-slider-thumb {
+  width: 2px;
+  height: 18px;
+  margin-top: -6px;
+  -webkit-appearance: none;
+  appearance: none;
+  background: #e9eaec;
+  border: none;
+  border-radius: 1px;
+  box-shadow: 0 0 0 5px rgb(233 234 236 / 0.16);
+}
+
+[data-section-cut] .section-range::-moz-range-track {
+  height: 6px;
+  background: transparent;
+  border: none;
+}
+
+[data-section-cut] .section-range::-moz-range-thumb {
+  width: 2px;
+  height: 18px;
+  background: #e9eaec;
+  border: none;
+  border-radius: 1px;
+  box-shadow: 0 0 0 5px rgb(233 234 236 / 0.16);
+}
+
+@media (pointer: coarse) {
+  [data-section-cut] .section-track,
+  [data-section-cut] .section-range {
+    height: 2.75rem;
+  }
+}
