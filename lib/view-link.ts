@@ -1,7 +1,11 @@
 import type { CameraPose } from "@/lib/data"
+import type { SectionAxis, SectionCutState } from "@/lib/section"
+import type { LocomotionMode } from "@/lib/walk"
 
-/** Farther than any room, so a pasted `cam` cannot send the camera into nowhere. */
+/** Farther than any room, so a pasted `cam` or cut cannot send the view into nowhere. */
 const LIMIT = 80
+
+const AXES: readonly SectionAxis[] = ["x", "y", "z"]
 
 function round2(n: number) {
   return (Math.round(n * 100) / 100).toFixed(2)
@@ -28,4 +32,37 @@ export function parseCamera(raw: string | null | undefined): CameraPose | null {
   const dz = tz - pz
   if (dx * dx + dy * dy + dz * dz < 1e-6) return null
   return { position: [px, py, pz], target: [tx, ty, tz] }
+}
+
+/** `orbit` or `walk`. Anything else is not a mode, and an old link has neither. */
+export function parseMove(raw: string | null | undefined): LocomotionMode | null {
+  if (!raw) return null
+  const value = raw.trim().toLowerCase()
+  if (value === "orbit" || value === "walk") return value
+  return null
+}
+
+/**
+ * `axis,metres`, two decimals. The axis is the plane. The metres are how far it has
+ * travelled in from the outside of the room. Zero is off, and still names the axis.
+ */
+export function formatCut(cut: SectionCutState): string {
+  const metres = Number.isFinite(cut.metres) && cut.metres > 0 ? Math.min(cut.metres, LIMIT) : 0
+  const axis = AXES.includes(cut.axis) ? cut.axis : "z"
+  return `${axis},${round2(metres)}`
+}
+
+/**
+ * The `cut` query value, or null when it is missing or not a cut.
+ * `z,4.20` is a plane. `z,0.00` is off. A missing value is an old link: the scan stays whole.
+ */
+export function parseCut(raw: string | null | undefined): SectionCutState | null {
+  if (!raw) return null
+  const parts = raw.split(",")
+  if (parts.length !== 2) return null
+  const axis = parts[0]?.trim().toLowerCase()
+  if (!axis || !AXES.includes(axis as SectionAxis)) return null
+  const metres = Number(parts[1]?.trim())
+  if (!Number.isFinite(metres) || metres < 0 || metres > LIMIT) return null
+  return { axis: axis as SectionAxis, metres: Math.round(metres * 100) / 100 }
 }

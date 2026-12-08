@@ -2,14 +2,26 @@
 
 import * as React from "react"
 import { ROOMS, type RoomId } from "@/lib/data"
-import { formatCamera, parseCamera } from "@/lib/view-link"
+import type { LocomotionMode } from "@/lib/walk"
+import { formatCamera, formatCut, parseCamera, parseCut, parseMove } from "@/lib/view-link"
 
 /** Level 0 parts list (default) or list + 3D side by side · Level 1 plan · Level 2 room. */
 export type Route =
   | { level: "parts"; q: string; part?: string | null }
   | { level: "split"; q: string; part?: string | null }
   | { level: "plant"; q: string; pin?: RoomId | null }
-  | { level: "room"; room: RoomId; object: string | null; part?: string | null; q: string; cam?: string | null }
+  | {
+      level: "room"
+      room: RoomId
+      object: string | null
+      part?: string | null
+      q: string
+      cam?: string | null
+      /** Walk or Orbit from a copied view. Missing on an older link, which opens in Orbit. */
+      move?: LocomotionMode | null
+      /** `axis,metres` from a copied view. Missing on an older link, which leaves the scan whole. */
+      cut?: string | null
+    }
 
 export const ROUTE_EVENT = "world-parts:routechange"
 
@@ -20,6 +32,7 @@ export function parseRoute(search: string): Route {
   const room = ROOMS.find((r) => r.id === params.get("room") && r.scanned)
   if (room) {
     const pose = parseCamera(params.get("cam"))
+    const cut = parseCut(params.get("cut"))
     return {
       level: "room",
       room: room.id,
@@ -27,6 +40,8 @@ export function parseRoute(search: string): Route {
       part,
       q,
       cam: pose ? formatCamera(pose) : null,
+      move: parseMove(params.get("move")),
+      cut: cut ? formatCut(cut) : null,
     }
   }
   if (params.get("view") === "split") return { level: "split", q, part }
@@ -44,6 +59,8 @@ export function formatRoute(route: Route): string {
     if (route.object) params.set("object", route.object)
     if (route.part) params.set("part", route.part)
     if (route.cam) params.set("cam", route.cam)
+    if (route.move) params.set("move", route.move)
+    if (route.cut) params.set("cut", route.cut)
   } else if (route.level === "plant") {
     params.set("view", "plant")
     if (route.pin) params.set("pin", route.pin)

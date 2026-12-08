@@ -2,14 +2,14 @@
 
 import * as React from "react"
 import { DOORS, PLAN_CALIBRATION, ROOMS, STORAGE_KEYS, VIEWPOINTS, isScanned, worldOf, type RoomId, type WorldObject } from "@/lib/data"
-import { sectionSpan, type SectionCutState } from "@/lib/section"
+import { clampSectionMetres, sectionSpan, sectionTravel, type SectionCutState } from "@/lib/section"
 import type { LocomotionMode } from "@/lib/walk"
 import { planMapper } from "@/lib/minimap"
 import { readJSON, writeJSON } from "@/lib/storage"
 import { isSplatQuality, pixelRatioFor, type SplatQuality } from "@/lib/splat-quality"
 import { formatRoute, navigate } from "@/hooks/use-hash-route"
 import { copyText } from "@/lib/clipboard"
-import { formatCamera, parseCamera } from "@/lib/view-link"
+import { formatCamera, formatCut, parseCamera, parseCut } from "@/lib/view-link"
 import { ShortcutLearningProvider, useShortcutLearning } from "@/hooks/use-shortcut-learning"
 import { useWorldShortcuts } from "@/hooks/use-world-shortcuts"
 import { DRAWABLE, useWorld } from "@/components/world/world-provider"
@@ -24,7 +24,26 @@ import { SplatView, type SplatViewHandle } from "@/components/world/splat-view"
 
 type ViewMode = "still" | "live"
 
-type RoomRoute = { room: RoomId; object: string | null; part?: string | null; q: string; cam?: string | null }
+type RoomRoute = {
+  room: RoomId
+  object: string | null
+  part?: string | null
+  q: string
+  cam?: string | null
+  move?: LocomotionMode | null
+  cut?: string | null
+}
+
+const CUT_OFF: SectionCutState = { axis: "z", metres: 0 }
+
+/** A pasted cut, clamped to this room so the slider and the plane agree. */
+function cutInRoom(room: RoomId, cut: SectionCutState): SectionCutState {
+  const span = sectionSpan(
+    PLAN_CALIBRATION[room]?.world ?? [[-4, -12], [4, 0]],
+    worldOf(room).home.position[1],
+  )
+  return { axis: cut.axis, metres: clampSectionMetres(cut.metres, sectionTravel(span, cut.axis)) }
+}
 
 /** The object's name in the URL: its concept when that is unique in the room ("pump"), else its id ("obj-cnc-03"). */
 export function objectKey(o: WorldObject, roomObjects: WorldObject[]) {
@@ -67,12 +86,22 @@ function useObjectInHash(route: RoomRoute) {
     const open = state.objects.find((o) => o.id === state.cardId)
     const key = open ? objectKey(open, state.objects) : null
     appliedRef.current = key
-    const { room, q, object, part, cam } = routeRef.current
+    const { room, q, object, part, cam, move, cut } = routeRef.current
     // The copied camera belongs to this object. A different card is a different view.
+    // Walk or Orbit, and the cut, stay: they describe the view, not the card.
     const sameObject =
       open != null && object != null && (open.id === object || open.concept === object || key === object)
     navigate(
-      { level: "room", room, object: key, part: key === object ? part : null, q, cam: sameObject ? cam : null },
+      {
+        level: "room",
+        room,
+        object: key,
+        part: key === object ? part : null,
+        q,
+        cam: sameObject ? cam : null,
+        move: move ?? null,
+        cut: cut ?? null,
+      },
       { replace: true },
     )
   }, [state.hydrated, state.cardId, state.objects])
@@ -158,19 +187,55 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const { noteKey } = useShortcutLearning()
   useObjectInHash(route)
   const sharedPose = React.useMemo(() => parseCamera(route.cam), [route.cam])
-  const [mode, setMode] = React.useState<ViewMode>(sharedPose ? "live" : "still")
-  // A pasted view opens in Live 3D. The still frame has no camera to restore.
-  React.useEffect(() => {
-    if (sharedPose) setMode("live")
-  }, [sharedPose])
-  const [locomotion, setLocomotion] = React.useState<LocomotionMode>("orbit")
+  const linkMove = route.move ?? null
+  const linkCut = route.cut ?? null
+  const cutOn = (parseCut(linkCut)?.metres ?? 0) > 0
+  // A pasted view opens in Live 3D. An older link has only the camera, so it still does.
+  const openLive = sharedPose != null || linkMove === "walk" || cutOn
+  const liveKey = openLive ? `${route.cam ?? ""}|${linkMove ?? ""}|${linkCut ?? ""}` : ""
+  const [mode, setMode] = React.useState<ViewMode>(openLive ? "live" : "still")
+  const [seenLiveKey, setSeenLiveKey] = React.useState(liveKey)
+  if (liveKey !== seenLiveKey) {
+    setSeenLiveKey(liveKey)
+    if (liveKey) setMode("live")
+  }
+  const [locomotion, setLocomotion] = React.useState<LocomotionMode>(linkMove ?? "orbit")
+  const [sectionCut, setSectionCut] = React.useState<SectionCutState>(() =>
+    cutInRoom(route.room, parseCut(linkCut) ?? CUT_OFF),
+  )
+  // When the link names a mode or a cut, use it. The first render already defaults a
+  // missing one to Orbit and no cut, so an older link opens as before. Later, a
+  // navigation that simply omits them leaves the controls alone. A new room starts whole.
+  const [linkStamp, setLinkStamp] = React.useState({ room: route.room, move: linkMove, cut: linkCut })
+  if (route.room !== linkStamp.room || linkMove !== linkStamp.move || linkCut !== linkStamp.cut) {
+    const roomChanged = route.room !== linkStamp.room
+    setLinkStamp({ room: route.room, move: linkMove, cut: linkCut })
+    if (linkMove) setLocomotion(linkMove)
+    if (roomChanged) setSectionCut(cutInRoom(route.room, parseCut(linkCut) ?? CUT_OFF))
+    else {
+      const nextCut = parseCut(linkCut)
+      if (nextCut) setSectionCut(cutInRoom(route.room, nextCut))
+    }
+  }
   const [measuring, setMeasuring] = React.useState(false)
   const splatRef = React.useRef<SplatViewHandle>(null)
   const leaveFocus = React.useCallback(() => {
-    navigate({ level: "room", room: route.room, object: null, part: null, q: route.q, cam: null }, { replace: true })
+    navigate(
+      {
+        level: "room",
+        room: route.room,
+        object: null,
+        part: null,
+        q: route.q,
+        cam: null,
+        move: route.move ?? null,
+        cut: route.cut ?? null,
+      },
+      { replace: true },
+    )
     closeCard()
     clearSelection()
-  }, [route.room, route.q, closeCard, clearSelection])
+  }, [route.room, route.q, route.move, route.cut, closeCard, clearSelection])
   exitFocusRef.current = () => {
     if (mode !== "live" || !splatRef.current?.inFocus()) return false
     leaveFocus()
@@ -189,7 +254,6 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const [quality, setQuality] = useSplatQuality()
   const [toast, setToast] = React.useState<string | null>(null)
   const [touring, setTouring] = React.useState(false)
-  const [sectionCut, setSectionCut] = React.useState<SectionCutState>({ axis: "z", metres: 0 })
   const toastTimer = React.useRef(0)
 
   const notify = React.useCallback((message: string) => {
@@ -218,6 +282,8 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
       part: same ? (route.part ?? null) : null,
       q: route.q,
       cam: formatCamera(pose),
+      move: locomotion,
+      cut: formatCut(sectionCut),
     }
     const url = `${window.location.origin}${window.location.pathname}${formatRoute(next)}`
     if (!(await copyText(url))) {
@@ -226,7 +292,19 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     }
     navigate(next, { replace: true })
     return true
-  }, [notify, route.object, route.part, route.q, route.room, state.cardId, state.framedId, state.objects, state.selection])
+  }, [
+    locomotion,
+    notify,
+    route.object,
+    route.part,
+    route.q,
+    route.room,
+    sectionCut,
+    state.cardId,
+    state.framedId,
+    state.objects,
+    state.selection,
+  ])
 
   React.useEffect(() => {
     if (mode !== "still") return
@@ -245,11 +323,11 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   }, [mode, frame, noteKey])
 
   // A new room starts a new walk. The tape is this room's scan, so it goes too.
+  // The section cut follows the link in render, so a copied cut is not cleared here.
   React.useEffect(() => {
     setViewpoint(null)
     setVisited([])
     setMeasuring(false)
-    setSectionCut({ axis: "z", metres: 0 })
     setAnchors({})
   }, [route.room])
 
