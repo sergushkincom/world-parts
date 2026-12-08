@@ -173,7 +173,8 @@ export function attachWalkRig(opts: {
     // Keys are heard only while the canvas is focused. Don't pull focus out of search.
     const active = document.activeElement
     const typing = active instanceof HTMLElement && active.closest("input, textarea, [contenteditable='true']")
-    if (!typing) canvas.focus({ preventScroll: true })
+    // A restored Walk starts while the scan is still hidden. Don't focus that canvas.
+    if (!typing && canvas.tabIndex >= 0) canvas.focus({ preventScroll: true })
     const bounds = opts.getBounds()
     const stood = clampToAabb({ x: body.x, y: bounds.minY, z: body.z }, bounds)
     beginGlide({ ...stood, yaw: body.yaw, pitch: body.pitch })
