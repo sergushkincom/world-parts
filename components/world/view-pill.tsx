@@ -48,6 +48,20 @@ function Tip({ label, children }: { label: string; children: React.ReactElement 
   )
 }
 
+/**
+ * Section glyph: the room as a box, a plane through it, and the hatched half the plane removes.
+ * Drawn here rather than borrowed, so it matches the hatch on the slider track.
+ */
+function SectionGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden className={className}>
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M3 13 6.5 9.5M3 9.5l3.5-3.5M3.5 5.5 5.75 3.25" stroke="currentColor" strokeWidth="1" opacity="0.6" />
+      <path d="M8 1v14" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 const seg =
   "inline-flex h-8 items-center justify-center rounded-full px-2.5 text-xs font-medium text-scene-ink/75 outline-none hover:bg-white/10 hover:text-scene-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:bg-white/15 aria-pressed:text-scene-ink max-panel:h-11 max-panel:min-w-11 max-panel:px-3 max-panel:text-sm"
 
@@ -65,6 +79,10 @@ export function ViewPill({
   measuring,
   onMeasuring,
   measureDisabledReason,
+  sectionOpen,
+  onSectionOpen,
+  sectionControls,
+  sectionDisabledReason,
   onReset,
   copyDisabledReason,
   onCopyView,
@@ -83,6 +101,13 @@ export function ViewPill({
   onMeasuring: (measuring: boolean) => void
   /** Set when Measure cannot run. The text is the accessible explanation. */
   measureDisabledReason: string | null
+  /** The Section bar is open. */
+  sectionOpen: boolean
+  onSectionOpen: (open: boolean) => void
+  /** Id of the Section bar, for aria-controls. */
+  sectionControls: string
+  /** Set when Section cannot run. The text is the accessible explanation. */
+  sectionDisabledReason: string | null
   onReset: () => void
   /** Why Copy view is greyed out, or null when the live camera can be shared. */
   copyDisabledReason: string | null
@@ -231,6 +256,45 @@ export function ViewPill({
             >
               <RulerIcon aria-hidden className="size-4" />
               <span className="max-panel:sr-only">Measure</span>
+            </button>
+          </Tip>
+        )}
+
+        {sectionDisabledReason ? (
+          <Tip label={sectionDisabledReason}>
+            <span
+              tabIndex={0}
+              role="button"
+              aria-disabled="true"
+              aria-expanded={false}
+              aria-label={`Section. ${sectionDisabledReason}`}
+              data-section-toggle
+              className={cn(seg, "cursor-not-allowed gap-1 opacity-40")}
+              onClick={(event) => event.preventDefault()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") event.preventDefault()
+              }}
+            >
+              <SectionGlyph className="size-4" />
+              <span className="max-panel:sr-only">Section</span>
+            </span>
+          </Tip>
+        ) : (
+          <Tip label={sectionOpen ? "Close section · C" : "Cut through the scan · C"}>
+            <button
+              type="button"
+              className={cn(seg, "gap-1 aria-expanded:bg-white/15 aria-expanded:text-scene-ink")}
+              aria-expanded={sectionOpen}
+              aria-controls={sectionOpen ? sectionControls : undefined}
+              aria-keyshortcuts="C"
+              data-section-toggle
+              onClick={(event) => {
+                if (activatedByPointer(event)) notePointer("section")
+                onSectionOpen(!sectionOpen)
+              }}
+            >
+              <SectionGlyph className="size-4" />
+              <span className="max-panel:sr-only">Section</span>
             </button>
           </Tip>
         )}
