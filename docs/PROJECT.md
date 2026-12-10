@@ -20,7 +20,7 @@ Shipped on `main` and on the live site:
 - Object callouts in Live 3D. The still frame keeps the pill labels.
 - State in the URL (`room`, `object`, `part`, `q`, `view`, `pin`) so a link opens the same place.
 - **Copy view.** In Live 3D, the view pill has a link button. It copies a URL with the current camera, Walk or Orbit, the section cut, and the selected object. Opening that link switches to Live 3D, restores that mode and the cut, and eases the camera into that view. The button shows **Copied** for a moment. On the still frame the button is greyed and says why. Reduced motion jumps instead of easing. A link from before `move` and `cut` still opens the camera in Orbit with the scan whole.
-- **Section cut.** In Live 3D, Section sits above the view controls. X, Y and Z choose the axis. The slider moves a plane through the room and hides the scan it has passed, so equipment beyond the cut shows through. Splats on the plane take a pale edge. Reset clears the cut at once. The slider, the axis and Reset take the keyboard, and the slider takes a touch drag. The still frame has no cut. Copy view stores the cut, and opening that link puts the plane back.
+- **Section cut.** In Live 3D, the **Section** button in the view pill, or `C`, opens the Section bar above the view controls. It starts closed, so Live 3D opens as before. X, Y and Z choose the axis. The slider moves a plane through the room and hides the scan it has passed, so equipment beyond the cut shows through. Splats on the plane take a pale edge. Reset clears the cut at once. Closing Section, with the button, `C` or Esc from inside the bar, puts the scan back whole. The slider, the axis and Reset take the keyboard, and the slider takes a touch drag. The still frame has no cut. Copy view stores the cut, and opening a link with a cut opens the bar and puts the plane back.
 - **Batch scan.** On the plan, and in the room panel, Scan rooms walks the rooms that have a capture. Before it starts, the card shows the rooms, the parts, and a rough time for the selected server. While it runs, each room shows its progress and the parts found so far. Cancel stops the pass and keeps what was already found. Office and the loading bay have no capture, so they stay out. The preview is quicker than the time on the card. Reduced motion skips the bar's slide and the plan's pulse.
 - **Focus.** In Live 3D, framing an object keeps its splats in full colour and dims and desaturates the rest of the scan. The camera eases to that object. Back, or Esc, eases back to the camera from before the first object of that visit and restores the colour. Reduced motion jumps. The way back is this visit only. The still frame and the split view do not do this.
 - **Room map.** A small top-down map in the bottom-left of the scene draws each object as a shape, and a dot with a view cone for the camera. The cone follows the camera in Live 3D, a few times a second, and stays at the door on the still frame. Click a shape, or focus it and press Enter, and the camera flies to that object the same way Focus does. Arrow keys move between shapes. Hide collapses the map to an icon. Reduced motion jumps. The split view does not show it.
@@ -57,13 +57,15 @@ Code: `lib/focus-mode.ts` is the mute and the remembered pose. `components/world
 
 ## Section cut
 
+Section is closed until you ask for it: the button in the view pill, next to Measure, or `C` in Live 3D. Opening it puts the keyboard on the slider. Closing it, with the same button, `C`, or Esc while the bar has focus, sets the plane back to zero, so the scan is never cut with no control on screen. The axis is kept for next time. A link with a real cut opens the bar on arrival. A link at zero, or no cut, leaves it closed. On the still frame the button is greyed and says why.
+
 X, Y or Z. The slider is how far the plane has travelled in from the outside of the room, in metres. Zero is off.
 
 X hides the positive-X side. Y hides everything above the plane. Z hides the door side, toward the camera at z = 0. The plane then stays put while you look around. Splats within a tenth of a metre of the plane, on the side that stays, take a pale edge so the cut reads. Reset clears the cut at once. There is no extra motion to reduce: the plane follows the slider.
 
 X and Z run between the calibrated walls. Y is a band around the scan camera, not a measured ceiling. The still frame has no cut. The split view does not show the control. Copy view stores the axis and the metres, and opening that link puts the plane back.
 
-Code: `lib/section.ts` is the plane. `components/world/section-cut.tsx` is the control. The clip and the edge are a PlayCanvas splat shader in `components/world/splat-canvas.tsx`.
+Code: `lib/section.ts` is the plane, and when the bar opens or closes. `components/world/section-cut.tsx` is the control. `components/world/view-pill.tsx` holds the Section button. The clip and the edge are a PlayCanvas splat shader in `components/world/splat-canvas.tsx`.
 
 ## Known gaps
 
@@ -82,7 +84,7 @@ pnpm install
 pnpm dev
 ```
 
-Open `/?room=workshop`, switch to Live 3D, move the camera, choose Walk or Orbit, and set a section cut if you want one. Use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view in that same mode, with the plane where it was. An older link, without `move` or `cut`, still opens in Orbit with the scan whole. Choose **X**, **Y** or **Z** and drag **Section** to move a plane through the scan. **Reset** puts the scan back. Frame an object: it stays in colour, the rest of the scan fades to grey, and **Back** or Esc returns the camera.
+Open `/?room=workshop`, switch to Live 3D, move the camera, choose Walk or Orbit, and set a section cut if you want one. Use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view in that same mode, with the plane where it was. An older link, without `move` or `cut`, still opens in Orbit with the scan whole. Open **Section** in the view pill, or press `C`. Choose **X**, **Y** or **Z** and drag the slider to move a plane through the scan. **Reset** puts the scan back, and closing Section does the same. Frame an object: it stays in colour, the rest of the scan fades to grey, and **Back** or Esc returns the camera.
 
 The room map is the bottom-left corner. Click a shape, or focus it and press Enter. On the still frame the picture moves to that object. In Live 3D the camera flies, and the dot follows as you look around. Hide collapses the map.
 
