@@ -137,6 +137,12 @@ export function ViewPill({
 
   React.useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
 
+  // The menu closes on select, so the result is a toast, not the button's Copied state.
+  const copyViewFromMenu = async () => {
+    // A failed copy already shows its own toast.
+    if (await onCopyView()) onNotify("View link copied")
+  }
+
   const copyView = async () => {
     // Show the confirmation as the click lands. The clipboard can take a moment.
     setCopied(true)
@@ -222,7 +228,7 @@ export function ViewPill({
           )}
         </div>
 
-        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20" />
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20 max-panel:hidden" />
 
         {measureDisabledReason ? (
           <Tip label={measureDisabledReason}>
@@ -299,7 +305,7 @@ export function ViewPill({
           </Tip>
         )}
 
-        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20" />
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20 max-panel:hidden" />
 
         {copyDisabledReason ? (
           <Tip label={copyDisabledReason}>
@@ -308,7 +314,7 @@ export function ViewPill({
               role="button"
               aria-disabled="true"
               aria-label={`Copy view link. ${copyDisabledReason}`}
-              className={cn(seg, "cursor-not-allowed gap-1 opacity-40")}
+              className={cn(seg, "cursor-not-allowed gap-1 opacity-40 max-panel:hidden")}
               onClick={(event) => event.preventDefault()}
               onKeyDown={(event) => {
                 if (event.key === "Enter" || event.key === " ") event.preventDefault()
@@ -322,7 +328,7 @@ export function ViewPill({
           <Tip label="Copy view link">
             <button
               type="button"
-              className={cn(seg, "gap-1", copied && "bg-white/15 text-scene-ink")}
+              className={cn(seg, "gap-1 max-panel:hidden", copied && "bg-white/15 text-scene-ink")}
               data-copy-view
               data-copied={copied ? "true" : "false"}
               aria-label={copied ? "View link copied" : "Copy view link"}
@@ -341,7 +347,7 @@ export function ViewPill({
           {copied ? "Copied" : ""}
         </span>
 
-        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20" />
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20 max-panel:hidden" />
 
         <Tip label="Reset · R">
           <button
@@ -359,7 +365,7 @@ export function ViewPill({
           </button>
         </Tip>
 
-        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20" />
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20 max-panel:hidden" />
 
         <DropdownMenu>
           <Tip label="More">
@@ -391,6 +397,16 @@ export function ViewPill({
               <DropdownMenuSeparator />
             </div>
             <DropdownMenuGroup>
+              {/* On a narrow screen Copy view leaves the pill, so the pill clears the ? button. */}
+              <DropdownMenuItem
+                className={cn(item, "panel:hidden")}
+                disabled={copyDisabledReason !== null}
+                onSelect={() => void copyViewFromMenu()}
+              >
+                <LinkIcon aria-hidden />
+                Copy view link
+                {copyDisabledReason ? <span className="sr-only">{`. ${copyDisabledReason}`}</span> : null}
+              </DropdownMenuItem>
               <DropdownMenuItem className={item} onSelect={() => void shareRoom()}>
                 <LinkIcon aria-hidden />
                 Share room link
