@@ -32,12 +32,17 @@ const AXIS_HINT: Record<SectionAxis, string> = {
  * the keyboard. The slider takes a touch drag. Reset clears the cut at once.
  */
 export function SectionCut({
+  id,
   cut,
   span,
+  focusOnOpen = false,
   onChange,
 }: {
+  id?: string
   cut: SectionCutState
   span: SectionSpan
+  /** Put the keyboard on the slider when the bar mounts. Off when a link opened it. */
+  focusOnOpen?: boolean
   onChange: (cut: SectionCutState) => void
 }) {
   const titleId = React.useId()
@@ -54,6 +59,12 @@ export function SectionCut({
   spanRef.current = span
   const onChangeRef = React.useRef(onChange)
   onChangeRef.current = onChange
+  const sliderRef = React.useRef<HTMLInputElement>(null)
+  // Runs once, as the bar opens. Later renders must not pull focus back.
+  const focusOnOpenRef = React.useRef(focusOnOpen)
+  React.useEffect(() => {
+    if (focusOnOpenRef.current) sliderRef.current?.focus({ preventScroll: true })
+  }, [])
   // A blur on the slider can report the old value after Reset has finished.
   const ignoreSlider = React.useRef(false)
 
@@ -72,6 +83,7 @@ export function SectionCut({
 
   return (
     <div
+      id={id}
       role="group"
       aria-labelledby={titleId}
       data-section-cut
@@ -145,6 +157,7 @@ export function SectionCut({
           <span aria-hidden className="section-track-cut" />
           <input
             id={inputId}
+            ref={sliderRef}
             type="range"
             min={0}
             max={travel || 0}
@@ -173,7 +186,8 @@ export function SectionCut({
       </div>
       <p id={helpId} className="sr-only">
         {AXIS_HINT[cut.axis]}. The slider moves the plane through the room. Splats it has passed disappear, and a pale
-        edge marks the cut. Arrow keys, Home and End move the slider. Reset clears it.
+        edge marks the cut. Arrow keys, Home and End move the slider. Reset clears it. Escape closes Section and puts
+        the scan back.
       </p>
     </div>
   )

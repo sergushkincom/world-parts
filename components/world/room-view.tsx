@@ -2,7 +2,14 @@
 
 import * as React from "react"
 import { DOORS, PLAN_CALIBRATION, ROOMS, STORAGE_KEYS, VIEWPOINTS, isScanned, worldOf, type RoomId, type WorldObject } from "@/lib/data"
-import { clampSectionMetres, sectionSpan, sectionTravel, type SectionCutState } from "@/lib/section"
+import {
+  clampSectionMetres,
+  closedSection,
+  sectionOpensFor,
+  sectionSpan,
+  sectionTravel,
+  type SectionCutState,
+} from "@/lib/section"
 import type { LocomotionMode } from "@/lib/walk"
 import { planMapper } from "@/lib/minimap"
 import { readJSON, writeJSON } from "@/lib/storage"
@@ -203,6 +210,9 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const [sectionCut, setSectionCut] = React.useState<SectionCutState>(() =>
     cutInRoom(route.room, parseCut(linkCut) ?? CUT_OFF),
   )
+  // Section is closed until asked for. A link with a real cut opens it, so the plane is explained.
+  // `focus` moves the keyboard into the slider when the viewer opened it, not when a link did.
+  const [section, setSection] = React.useState(() => ({ open: sectionOpensFor(parseCut(linkCut)), focus: false }))
   // When the link names a mode or a cut, use it. The first render already defaults a
   // missing one to Orbit and no cut, so an older link opens as before. Later, a
   // navigation that simply omits them leaves the controls alone. A new room starts whole.
@@ -211,13 +221,21 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     const roomChanged = route.room !== linkStamp.room
     setLinkStamp({ room: route.room, move: linkMove, cut: linkCut })
     if (linkMove) setLocomotion(linkMove)
-    if (roomChanged) setSectionCut(cutInRoom(route.room, parseCut(linkCut) ?? CUT_OFF))
-    else {
+    if (roomChanged) {
+      setSectionCut(cutInRoom(route.room, parseCut(linkCut) ?? CUT_OFF))
+      setSection({ open: sectionOpensFor(parseCut(linkCut)), focus: false })
+    } else {
       const nextCut = parseCut(linkCut)
       if (nextCut) setSectionCut(cutInRoom(route.room, nextCut))
+      if (sectionOpensFor(nextCut)) setSection({ open: true, focus: false })
     }
   }
   const [measuring, setMeasuring] = React.useState(false)
+  const toggleSection = React.useCallback((open: boolean) => {
+    setSection({ open, focus: open })
+    // Closed means whole. A cut with no control on screen would look like a broken scan.
+    if (!open) setSectionCut(closedSection)
+  }, [])
   const splatRef = React.useRef<SplatViewHandle>(null)
   const leaveFocus = React.useCallback(() => {
     navigate(
@@ -335,8 +353,23 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       const target = event.target as HTMLElement | null
+      // Esc inside the open Section bar closes it and hands focus back to its button.
+      if (event.key === "Escape" && section.open && target?.closest?.("[data-section-cut]")) {
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        toggleSection(false)
+        document.querySelector<HTMLElement>("[data-section-toggle]")?.focus()
+        return
+      }
       if (target?.closest?.("input, textarea, select, [contenteditable='true']")) return
       if (document.querySelector("[role='menu'], [role='alertdialog'], [role='dialog']")) return
+      if (event.key === "c" || event.key === "C") {
+        if (event.defaultPrevented || mode !== "live") return
+        event.preventDefault()
+        toggleSection(!section.open)
+        noteKey("section")
+        return
+      }
       if (event.key === "m" || event.key === "M") {
         if (event.defaultPrevented || mode !== "live") return
         event.preventDefault()
@@ -352,7 +385,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [mode, measuring, noteKey])
+  }, [mode, measuring, noteKey, section.open, toggleSection])
 
   // Find takes over the camera; the walk starts again from wherever Find left it.
   React.useEffect(() => setViewpoint(null), [state.framedId, mode])
@@ -374,7 +407,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   return (
     <div
       className="flex h-full flex-col panel:flex-row"
-      style={{ "--section-chrome": mode === "live" ? "5.75rem" : "0px" } as React.CSSProperties}
+      style={{ "--section-chrome": mode === "live" && section.open ? "5.75rem" : "0px" } as React.CSSProperties}
     >
       <main className="relative min-h-0 flex-1">
         <h1 className="sr-only">{`world-parts — ${roomName.toLowerCase()}, segmented scene`}</h1>
@@ -418,6 +451,9 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             worldOf(route.room).home.position[1],
           )}
           onSectionCut={setSectionCut}
+          sectionOpen={section.open}
+          sectionFocus={section.focus}
+          onSectionOpen={toggleSection}
         />
         {mode === "live" ? (
           <SplatView

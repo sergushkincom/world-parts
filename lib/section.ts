@@ -179,3 +179,16 @@ export function sectionBand(
   if (edge > 0 && side < edge) return "cap"
   return "kept"
 }
+
+/**
+ * The control starts closed. It opens by itself only for a link that carries a real cut,
+ * so a plain room, or a link with the plane at zero, shows the same view as before.
+ */
+export function sectionOpensFor(cut: SectionCutState | null | undefined) {
+  return cut != null && Number.isFinite(cut.metres) && cut.metres > 0
+}
+
+/** Closing the control puts the scan back. The axis stays, so it reopens where it was. */
+export function closedSection(cut: SectionCutState): SectionCutState {
+  return { axis: cut.axis, metres: 0 }
+}

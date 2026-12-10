@@ -54,6 +54,9 @@ export function RoomChrome({
   sectionCut,
   sectionSpan,
   onSectionCut,
+  sectionOpen,
+  sectionFocus,
+  onSectionOpen,
 }: {
   roomId: RoomId
   q: string
@@ -95,7 +98,13 @@ export function RoomChrome({
   /** How far the plane can travel in this room. */
   sectionSpan: SectionSpan
   onSectionCut: (cut: SectionCutState) => void
+  /** The Section bar is showing. Closed by default, so Live 3D opens unchanged. */
+  sectionOpen: boolean
+  /** Move the keyboard into the slider as the bar opens. */
+  sectionFocus: boolean
+  onSectionOpen: (open: boolean) => void
 }) {
+  const sectionId = React.useId()
   const roomName = ROOMS.find((r) => r.id === roomId)?.name ?? "Room"
   const [searchOpen, setSearchOpen] = React.useState(false)
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false)
@@ -192,7 +201,15 @@ export function RoomChrome({
         <ShortcutHint />
       </HintSlot>
 
-      {mode === "live" && <SectionCut cut={sectionCut} span={sectionSpan} onChange={onSectionCut} />}
+      {mode === "live" && sectionOpen && (
+        <SectionCut
+          id={sectionId}
+          cut={sectionCut}
+          span={sectionSpan}
+          focusOnOpen={sectionFocus}
+          onChange={onSectionCut}
+        />
+      )}
       <ViewPill
         mode={mode}
         onMode={onMode}
@@ -202,6 +219,10 @@ export function RoomChrome({
         measuring={measuring}
         onMeasuring={onMeasuring}
         measureDisabledReason={measureDisabledReason}
+        sectionOpen={mode === "live" && sectionOpen}
+        onSectionOpen={onSectionOpen}
+        sectionControls={sectionId}
+        sectionDisabledReason={mode !== "live" ? "Switch to Live 3D to cut the scan" : null}
         onReset={onReset}
         quality={quality}
         onQuality={onQuality}
