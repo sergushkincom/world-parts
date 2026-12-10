@@ -5,9 +5,11 @@ import {
   SECTION_MAX_METRES,
   axisSectionPlane,
   clampSectionDepth,
+  closedSection,
   clampSectionMetres,
   sectionBand,
   sectionHides,
+  sectionOpensFor,
   sectionPlane,
   sectionSpan,
   sectionTravel,
@@ -139,5 +141,19 @@ describe("axis section", () => {
     assert.equal(sectionBand({ x: 0, y: 0, z: -4 }, z), "cap")
     assert.equal(sectionBand({ x: 0, y: 0, z: -4 - SECTION_EDGE_METRES / 2 }, z), "cap")
     assert.equal(sectionBand({ x: 0, y: 0, z: -4 - SECTION_EDGE_METRES - 0.01 }, z), "kept")
+  })
+})
+
+describe("section toggle", () => {
+  it("opens by itself only for a real cut", () => {
+    assert.equal(sectionOpensFor(null), false)
+    assert.equal(sectionOpensFor(undefined), false)
+    assert.equal(sectionOpensFor({ axis: "z", metres: 0 }), false)
+    assert.equal(sectionOpensFor({ axis: "y", metres: Number.NaN }), false)
+    assert.equal(sectionOpensFor({ axis: "x", metres: 2.4 }), true)
+  })
+
+  it("closing puts the scan back and keeps the axis", () => {
+    assert.deepEqual(closedSection({ axis: "y", metres: 1.2 }), { axis: "y", metres: 0 })
   })
 })
