@@ -441,7 +441,7 @@ export function ViewPill({
           <AlertDialogHeader>
             <AlertDialogTitle>About this world</AlertDialogTitle>
             <AlertDialogDescription className="text-pretty sm:text-left">
-              The workshop is a still of a SpAItial world (Echo-2, image to world). Live 3D plays the same world as a
+              The workshop is a still of a generated 3D world (image to world). Live 3D plays the same world as a
               Gaussian splat, from a file on this machine. The code is MIT. The world and its still frame are not
               covered by that licence; the world file is for personal, non-commercial use.
             </AlertDialogDescription>

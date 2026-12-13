@@ -7,7 +7,7 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" })
 
 const title = "world-parts · find a part in a segmented world"
 const description =
-  "A design pass on segment-3gs: find a spare part across a plant, in world or inventory only. Segmentation is mocked; the room is a still frame of a SpAItial world."
+  "A design pass on segment-3gs: find a spare part across a plant, in world or inventory only. Segmentation is mocked; the room is a still frame of a generated 3D world."
 
 // Link previews (LinkedIn, X, Slack). The image comes from app/opengraph-image.png and
 // app/twitter-image.png; metadataBase turns it into the absolute URL crawlers need.
