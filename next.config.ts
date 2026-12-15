@@ -1,18 +1,10 @@
 import type { NextConfig } from "next"
 
+// Cloudflare Pages serves the files in `out`. There is no Next server, so the
+// security headers that used to live in headers() are in public/_headers.
 const nextConfig: NextConfig = {
-  async headers() {
-    return [
-      {
-        source: "/:path*",
-        headers: [
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
-        ],
-      },
-    ]
-  },
+  output: "export",
+  images: { unoptimized: true },
 }
 
 export default nextConfig
