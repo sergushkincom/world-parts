@@ -4,7 +4,7 @@ const port = Number(process.env.PORT ?? 3000)
 const baseURL = `http://127.0.0.1:${port}`
 
 /**
- * E2e against a local Next server. CI builds first, then starts `pnpm start`.
+ * E2e against the static export in out/. Build first; `pnpm start` serves out/.
  * Locally, reuse an already-running server when present.
  */
 export default defineConfig({
@@ -26,7 +26,7 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: process.env.CI ? "pnpm start" : "pnpm exec next start",
+    command: "pnpm start",
     url: baseURL,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

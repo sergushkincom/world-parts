@@ -56,6 +56,9 @@ jobs:
       - name: Production build
         run: pnpm run build
 
+      - name: Static export guard
+        run: node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-static-export.mjs
+
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 

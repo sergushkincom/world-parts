@@ -1,0 +1,6 @@
+# Cloudflare Pages headers (moved from headers() in next.config.ts, which a
+# static export cannot run).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
