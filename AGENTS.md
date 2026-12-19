@@ -12,7 +12,7 @@ Read [docs/PROJECT.md](docs/PROJECT.md) first. It is the project passport: what 
 
 ## Checks
 
-pnpm. Node 22. CI is `.github/workflows/ci.yml`: frozen install, typecheck, lint, unit tests, production build, Playwright Chromium.
+pnpm. Node 22. CI is `.github/workflows/ci.yml`: frozen install, typecheck, lint, unit tests, production build, Playwright Chromium. `.github/workflows/cost-guard.yml` fails the pull request if middleware or proxy, `force-dynamic` SSR, an Edge OG route, or unguarded image optimisation appears.
 
 ```bash
 pnpm install

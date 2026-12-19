@@ -99,7 +99,7 @@ pnpm test
 pnpm run test:e2e
 ```
 
-CI is `.github/workflows/ci.yml`.
+CI is `.github/workflows/ci.yml`. Cost guard is `.github/workflows/cost-guard.yml`: a pull request fails if middleware or proxy, `force-dynamic` SSR, an Edge OG route, or unguarded image optimisation appears.
 
 ## Rules
 
