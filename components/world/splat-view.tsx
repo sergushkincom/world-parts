@@ -21,6 +21,8 @@ import { MeasureOverlay, type MeasureOverlayHandle } from "@/components/world/me
 import { FloorPath, type FloorPathHandle } from "@/components/world/floor-path"
 import { FocusBack } from "@/components/world/focus-back"
 import { LoadOutline } from "@/components/world/load-outline"
+import { ViewCube, type ViewCubeHandle } from "@/components/world/view-cube"
+import { facePose, type ViewCubeFace } from "@/lib/view-cube"
 import { applyMeasureClick, type MeasureIssue, type MeasurePoint } from "@/lib/measure"
 import { OUTLINE_REVEAL_HOLD_MS, OUTLINE_REVEAL_MS, OUTLINE_REVEAL_REDUCED_MS } from "@/lib/room-outline"
 import type { SurfacePick } from "@/components/world/splat-pick"
@@ -172,6 +174,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
   const markersRef = React.useRef<MarkersHandle>(null)
   const measureRef = React.useRef<MeasureOverlayHandle>(null)
   const pathRef = React.useRef<FloorPathHandle>(null)
+  const cubeRef = React.useRef<ViewCubeHandle>(null)
   const [measurePoints, setMeasurePoints] = React.useState<MeasurePoint[]>([])
   const measurePointsRef = React.useRef(measurePoints)
   measurePointsRef.current = measurePoints
@@ -451,10 +454,11 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
         onMeasurePick={onMeasurePick}
         onStatus={setStatus}
         onFirstInteraction={onFirstDrag}
-        onFrame={(project, view) => {
+        onFrame={(project, view, orient) => {
           markersRef.current?.place(project)
           measureRef.current?.place(project)
           pathRef.current?.place(project, view)
+          cubeRef.current?.setOrient(orient)
           onCamera?.(view)
         }}
       />
@@ -468,6 +472,25 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
       )}
 
       {measuring && scanSettled && <MeasureOverlay ref={measureRef} points={measurePoints} issue={measureIssue} />}
+
+      {scanSettled && (
+        <ViewCube
+          ref={cubeRef}
+          cardOpen={state.cardId != null}
+          onFace={(face: ViewCubeFace) => {
+            const pose = ref.current?.getPose()
+            if (!pose) return
+            homeLock.current = true
+            onFirstDrag?.()
+            ref.current?.flyTo(facePose(face, pose, locomotion))
+          }}
+          onReset={() => {
+            homeLock.current = true
+            onFirstDrag?.()
+            ref.current?.reset()
+          }}
+        />
+      )}
 
       {focusMode && focusing && state.framedId && (
         <FocusBack

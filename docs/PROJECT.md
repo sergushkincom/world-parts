@@ -24,6 +24,7 @@ Shipped on `main` and on the live site:
 - **Batch scan.** On the plan, and in the room panel, Scan rooms walks the rooms that have a capture. Before it starts, the card shows the rooms, the parts, and a rough time for the selected server. While it runs, each room shows its progress and the parts found so far. Cancel stops the pass and keeps what was already found. Office and the loading bay have no capture, so they stay out. The preview is quicker than the time on the card. Reduced motion skips the bar's slide and the plan's pulse.
 - **Focus.** In Live 3D, framing an object keeps its splats in full colour and dims and desaturates the rest of the scan. The camera eases to that object. Back, or Esc, eases back to the camera from before the first object of that visit and restores the colour. Reduced motion jumps. The way back is this visit only. The still frame and the split view do not do this.
 - **Room map.** A small top-down map in the bottom-left of the scene draws each object as a shape, and a dot with a view cone for the camera. The cone follows the camera in Live 3D, a few times a second, and stays at the door on the still frame. Click a shape, or focus it and press Enter, and the camera flies to that object the same way Focus does. Arrow keys move between shapes. Hide collapses the map to an icon. Reduced motion jumps. The split view does not show it.
+- **View cube.** In Live 3D, a small cube in the top-right of the scan copies the camera as you look around. Click Front, Back, Left, Right, Top or Bottom and the camera eases to that side. Orbit keeps the look-at point. Walk turns where you stand. **Reset** under the cube, or `R`, returns the home view. Reduced motion jumps. The still frame does not show it. The split view does.
 
 ## Copy view link
 
@@ -67,6 +68,12 @@ X and Z run between the calibrated walls. Y is a band around the scan camera, no
 
 Code: `lib/section.ts` is the plane, and when the bar opens or closes. `components/world/section-cut.tsx` is the control. `components/world/view-pill.tsx` holds the Section button. The clip and the edge are a PlayCanvas splat shader in `components/world/splat-canvas.tsx`.
 
+## View cube
+
+In Live 3D, a small cube sits in the top-right of the scan. Each frame it copies the camera, so Front, Back, Left, Right, Top and Bottom stay in step with the room. Click a face and the camera eases to look from that side. Orbit keeps the current look-at point and distance. Walk turns where you stand. Top looks down. Bottom looks up. **Reset** under the cube returns the home view, the same as `R`. Reduced motion jumps. If a card is open on a wide screen, the cube steps left of the card. The still frame does not show it. The split view does.
+
+Code: `lib/view-cube.ts` is the face pose and the CSS matrix. `components/world/view-cube.tsx` draws the cube. `components/world/splat-canvas.tsx` reports the camera axes. `components/world/splat-view.tsx` flies on a face click.
+
 ## Known gaps
 
 - Copy view does not restore a measurement or the idle tour.
@@ -74,6 +81,7 @@ Code: `lib/section.ts` is the plane, and when the bar opens or closes. `componen
 - The room map places a workshop object from its measured pose. Other rooms sketch the still-frame mask into the walls until Live 3D has lifted a centre, and that centre then replaces the sketch. The sketch keeps left and near. It is not a measured plan.
 - The split view does not show the room map. Clicking a shape, and Enter, are covered on the still frame by `e2e/room-map.spec.ts`. The flight itself is the focus-mode camera.
 - The section cut's Y extent is a band around the scan camera, not a measured floor and ceiling. Headless Chromium has no WebGL, so the plane is covered by `lib/section.test.ts`, not by the find-a-part spec.
+- The view cube is Live 3D only. Headless Chromium has no WebGL, so face poses and the home matrix are covered by `lib/view-cube.test.ts`, not by the find-a-part spec.
 
 Deliberately absent, as the README records: real segmentation, true 3D masks, search beyond the demo records, procurement, auth, and persistence beyond this browser.
 
@@ -87,6 +95,8 @@ pnpm dev
 Open `/?room=workshop`, switch to Live 3D, move the camera, choose Walk or Orbit, and set a section cut if you want one. Use **Copy view link**. Paste the link in a new tab. The world loads at the door, then the camera eases to the saved view in that same mode, with the plane where it was. An older link, without `move` or `cut`, still opens in Orbit with the scan whole. Open **Section** in the view pill, or press `C`. Choose **X**, **Y** or **Z** and drag the slider to move a plane through the scan. **Reset** puts the scan back, and closing Section does the same. Frame an object: it stays in colour, the rest of the scan fades to grey, and **Back** or Esc returns the camera.
 
 The room map is the bottom-left corner. Click a shape, or focus it and press Enter. On the still frame the picture moves to that object. In Live 3D the camera flies, and the dot follows as you look around. Hide collapses the map.
+
+The view cube is the top-right corner of Live 3D. It turns with the camera. Click a face to look from that side. Reset under the cube returns the home view.
 
 On the plan, **Scan rooms** shows the rooms, the parts and a rough time before it starts. Cancel keeps the parts already found. Office and the loading bay stay disabled.
 

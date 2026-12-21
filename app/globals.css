@@ -232,6 +232,49 @@
   background-size: 50px 50px;
 }
 
+/* Live 3D orientation cube. Y is flipped here so the camera matrix can stay Y-up. */
+.view-cube-scene {
+  perspective: 220px;
+  transform: scaleY(-1);
+}
+
+.view-cube {
+  transform-style: preserve-3d;
+}
+
+.view-cube-face {
+  backface-visibility: hidden;
+}
+
+.view-cube-face span {
+  display: block;
+  transform: scaleY(-1);
+}
+
+.view-cube-face-front {
+  transform: translateZ(var(--cube-half));
+}
+
+.view-cube-face-back {
+  transform: rotateY(180deg) translateZ(var(--cube-half));
+}
+
+.view-cube-face-right {
+  transform: rotateY(90deg) translateZ(var(--cube-half));
+}
+
+.view-cube-face-left {
+  transform: rotateY(-90deg) translateZ(var(--cube-half));
+}
+
+.view-cube-face-top {
+  transform: rotateX(-90deg) translateZ(var(--cube-half));
+}
+
+.view-cube-face-bottom {
+  transform: rotateX(90deg) translateZ(var(--cube-half));
+}
+
 @keyframes pin-pulse {
   from {
     transform: scale(1);

@@ -28,6 +28,7 @@ import { STILL_PROJECT_GLSL } from "@/lib/splat-mask"
 import { LIVE_FOV_Y } from "@/lib/live-camera"
 import { cn } from "@/lib/utils"
 import type { CameraView } from "@/lib/minimap"
+import type { CameraOrient } from "@/lib/view-cube"
 import type { Aabb, LocomotionMode, Stick } from "@/lib/walk"
 import { useShortcutLearning } from "@/hooks/use-shortcut-learning"
 import { createGestureTracker, trackGesture, type GestureId } from "@/lib/shortcut-learning"
@@ -210,7 +211,7 @@ type Props = {
    * Called every frame after the camera moved, with a projector for 3D points and where the camera stands and
    * looks on the floor. Write to the DOM here, not to state.
    */
-  onFrame?: (project: Project, view: CameraView) => void
+  onFrame?: (project: Project, view: CameraView, orient: CameraOrient) => void
   /**
    * False while the file is still loading: the canvas stays transparent so the
    * blueprint underneath can show, then fades the scan in. Defaults to shown.
@@ -561,11 +562,14 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       return { x: screen.x, y: screen.y, visible, inFront: true }
     }
     const view: CameraView = { x: 0, z: 0, fx: 0, fz: -1, hfov: 1 }
+    const orient: CameraOrient = { rx: 1, ry: 0, rz: 0, ux: 0, uy: 1, uz: 0, fx: 0, fy: 0, fz: -1 }
     const onUpdate = () => {
       const fn = frameRef.current
       if (!fn) return
       const p = camera.getPosition()
       const f = camera.forward
+      const r = camera.right
+      const u = camera.up
       const flat = Math.hypot(f.x, f.z) || 1
       const aspect = canvas.clientWidth / Math.max(1, canvas.clientHeight)
       view.x = p.x
@@ -573,7 +577,16 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       view.fx = f.x / flat
       view.fz = f.z / flat
       view.hfov = 2 * Math.atan(Math.tan(((camera.camera!.fov / 2) * Math.PI) / 180) * aspect)
-      fn(project, view)
+      orient.rx = r.x
+      orient.ry = r.y
+      orient.rz = r.z
+      orient.ux = u.x
+      orient.uy = u.y
+      orient.uz = u.z
+      orient.fx = f.x
+      orient.fy = f.y
+      orient.fz = f.z
+      fn(project, view, orient)
     }
     app.on("postrender", onUpdate)
     if (process.env.NODE_ENV === "development") (window as unknown as { __pcApp?: Application }).__pcApp = app
