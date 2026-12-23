@@ -49,6 +49,8 @@ Vocabulary is kept from the original project — concept, segment view, lift, vi
 
 ## Split view: list and 3D side by side
 
+A wide screen opens here, with the still frame of the workshop. **Open live 3D** loads the scan, so the download waits for a click. A phone opens the list.
+
 `List · Split · Plan` (or `S`) puts a compact parts table next to the selected part's room in Live 3D. Selection lives in one place, the URL (`?view=split&part=SEL-25`), so a link opens the same part in the same room.
 
 ![Split view: the parts table on the left, the workshop in 3D on the right with pump P-104 framed and tinted](docs/split-view.png)
