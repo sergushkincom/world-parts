@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { BoxIcon } from "lucide-react"
-import { isScanned, type Part, type RoomId } from "@/lib/data"
+import { isScanned, worldOf, type Part, type RoomId } from "@/lib/data"
 import { equipmentFor, getRoom } from "@/lib/parts"
 import { partPlace } from "@/lib/parts-list"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -11,8 +11,9 @@ import { FloorPlan } from "@/components/plant/floor-plan"
 import { BOX } from "@/components/plant/plan-viewport"
 import { Scene } from "@/components/world/scene"
 import { SplatView } from "@/components/world/splat-view"
+import { Button } from "@/components/ui/button"
 import { DRAWABLE, useWorld } from "@/components/world/world-provider"
-import { navigate } from "@/hooks/use-hash-route"
+import { isLandingSplit, navigate } from "@/hooks/use-hash-route"
 
 /**
  * Flights in the split view: ease-out that is 99% there after ~600 ms (0.01^(1/600)).
@@ -106,7 +107,8 @@ function SplitRoom({
 }) {
   const { state, setRoom, select, frame, hover, clearSelection, closeCard } = useWorld()
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
-  const [live, setLive] = React.useState(true)
+  // Landing here by default shows the still frame: the live room is a large download, so it waits for a click.
+  const [live, setLive] = React.useState(() => !isLandingSplit())
   // The object this view selected itself; any other selection came from a click in 3D.
   const applied = React.useRef<string | null>(null)
 
@@ -172,7 +174,18 @@ function SplitRoom({
           }}
         />
       ) : (
-        <Scene />
+        <>
+          <Scene />
+          <Button
+            size="sm"
+            variant="secondary"
+            className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 max-panel:h-11"
+            onClick={() => setLive(true)}
+          >
+            <BoxIcon aria-hidden />
+            {`Open live 3D · ${worldOf(room).splat.sizeLabel}`}
+          </Button>
+        </>
       )}
       <p className="pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-black/75 px-2.5 py-1 text-label font-medium text-scene-ink backdrop-blur-sm">
         {getRoom(room).name}

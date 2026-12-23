@@ -5,7 +5,7 @@ import { ROOMS, type RoomId } from "@/lib/data"
 import type { LocomotionMode } from "@/lib/walk"
 import { formatCamera, formatCut, parseCamera, parseCut, parseMove } from "@/lib/view-link"
 
-/** Level 0 parts list (default) or list + 3D side by side · Level 1 plan · Level 2 room. */
+/** Level 0 parts list, or list + 3D side by side (what a wide screen opens on) · Level 1 plan · Level 2 room. */
 export type Route =
   | { level: "parts"; q: string; part?: string | null }
   | { level: "split"; q: string; part?: string | null }
@@ -69,6 +69,8 @@ export function formatRoute(route: Route): string {
     if (route.part) params.set("part", route.part)
   }
   if (route.q.trim()) params.set("q", route.q.trim())
+  // A bare address means "not chosen yet" and opens Split on a wide screen, so a chosen List says so.
+  if (route.level === "parts" && params.size === 0) params.set("view", "list")
   // Commas are the camera's own separators. Leave them readable in a link someone will paste.
   const body = params.toString().replace(/%2C/gi, ",")
   return body ? `?${body}` : ""
@@ -84,6 +86,22 @@ function migrateLegacyHash() {
   const route = parseRoute(legacy.toString())
   window.history.replaceState(null, "", `${window.location.pathname}${formatRoute(route)}`)
 }
+
+const ROUTE_PARAMS = ["room", "view", "part", "q"]
+/** Same width as the `panel` breakpoint: under it the list and the room no longer fit side by side. */
+const WIDE = "(min-width: 900px)"
+let landedOnSplit = false
+
+/** The first visit on a wide screen shows the room next to the list. Any link that names a view keeps it. */
+function openOnSplit() {
+  const params = new URLSearchParams(window.location.search)
+  if (ROUTE_PARAMS.some((name) => params.has(name)) || !window.matchMedia(WIDE).matches) return
+  landedOnSplit = true
+  navigate({ level: "split", q: "" }, { replace: true })
+}
+
+/** Split that nobody asked for yet: show the still frame, and leave the 3D download to a click. */
+export const isLandingSplit = () => landedOnSplit
 
 if (typeof window !== "undefined") migrateLegacyHash()
 
@@ -109,6 +127,7 @@ function subscribe(onChange: () => void) {
  * (used while typing a search).
  */
 export function navigate(route: Route, { replace = false } = {}) {
+  if (route.level !== "split") landedOnSplit = false
   const search = formatRoute(route)
   if (window.location.search === search) return
   const url = `${window.location.pathname}${search}`
@@ -123,5 +142,7 @@ export function useHashRoute(): Route {
     () => window.location.search,
     () => "",
   )
+  // After hydration, not at import: Next writes its own copy of the address while it hydrates.
+  React.useLayoutEffect(openOnSplit, [])
   return React.useMemo(() => parseRoute(search), [search])
 }
