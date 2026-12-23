@@ -1,6 +1,6 @@
 # world-parts — project passport
 
-world-parts is a design prototype: find a spare part in a 3D scan of a plant, not in a spreadsheet. Live at [world-parts.vercel.app](https://world-parts.vercel.app).
+world-parts is a design prototype: find a spare part in a 3D scan of a plant, not in a spreadsheet. Live at [world-parts.sergushkin.dev](https://world-parts.sergushkin.dev).
 
 Prototype only. The segmentation is mocked. Not affiliated with SpAItial. The long description, the screens, and the design decisions are in the [README](../README.md). This file is the short map, and the part that has to stay true when behaviour changes.
 
