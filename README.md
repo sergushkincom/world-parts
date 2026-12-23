@@ -1,5 +1,7 @@
 # world-parts
 
+Live: [world-parts.sergushkin.dev](https://world-parts.sergushkin.dev)
+
 **Find a spare part in a 3D scan of the plant, not in a spreadsheet.**
 
 A design prototype: parts data attached to objects in a segmented 3D world. Built in a day; the segmentation is mocked.
@@ -10,7 +12,7 @@ A design prototype: parts data attached to objects in a segmented 3D world. Buil
 
 ## Try it in 30 seconds
 
-1. Open **[world-parts.vercel.app](https://world-parts.vercel.app)**.
+1. Open **[world-parts.sergushkin.dev](https://world-parts.sergushkin.dev)**.
 2. Press `/` and search for `spindle`.
 3. Pick a result marked `in world`: you walk into the scanned room with the machine in frame and its parts card open.
 4. Rooms marked `not scanned` answer from the inventory list only, and say so.

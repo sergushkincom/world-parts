@@ -12,7 +12,7 @@ const description =
 // Link previews (LinkedIn, X, Slack). The image comes from app/opengraph-image.png and
 // app/twitter-image.png; metadataBase turns it into the absolute URL crawlers need.
 export const metadata: Metadata = {
-  metadataBase: new URL("https://world-parts.vercel.app"),
+  metadataBase: new URL("https://world-parts.sergushkin.dev"),
   title,
   description,
   openGraph: { type: "website", url: "/", siteName: "world-parts", title, description },
