@@ -17,7 +17,7 @@ const LINKS = [
 ]
 
 const link =
-  "flex items-center gap-1 rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+  "relative after:absolute after:inset-x-0 after:-inset-y-[7px] after:content-[''] flex items-center gap-1 rounded-sm underline-offset-2 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
 /** Who made this and where the code is. One thin row under the app, never over it. */
 export function SiteFooter() {

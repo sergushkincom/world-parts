@@ -73,7 +73,7 @@ function LocationLink({ part, location }: { part: Part; location: StoredLocation
     <RouteLink
       to={locationRoute(part, location)}
       onClick={(e) => e.stopPropagation()}
-      className="inline-flex max-w-full items-center gap-1.5 rounded text-row underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+      className="relative inline-flex max-w-full items-center gap-1.5 rounded after:absolute after:inset-x-0 after:-inset-y-1 after:content-[''] text-row underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
       title={inWorld ? "Open in the 3D room" : "Show on the plan"}
     >
       {inWorld ? (

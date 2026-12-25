@@ -25,6 +25,7 @@ Shipped on `main` and on the live site:
 - **Focus.** In Live 3D, framing an object keeps its splats in full colour and dims and desaturates the rest of the scan. The camera eases to that object. Back, or Esc, eases back to the camera from before the first object of that visit and restores the colour. Reduced motion jumps. The way back is this visit only. The still frame and the split view do not do this.
 - **Room map.** A small top-down map in the bottom-left of the scene draws each object as a shape, and a dot with a view cone for the camera. The cone follows the camera in Live 3D, a few times a second, and stays at the door on the still frame. Click a shape, or focus it and press Enter, and the camera flies to that object the same way Focus does. Arrow keys move between shapes. Hide collapses the map to an icon. Reduced motion jumps. The split view does not show it.
 - **View cube.** In Live 3D, a small cube in the top-right of the scan copies the camera as you look around. Click Front, Back, Left, Right, Top or Bottom and the camera eases to that side. Orbit keeps the look-at point. Walk turns where you stand. **Reset** under the cube, or `R`, returns the home view. Reduced motion jumps. The still frame does not show it. The split view does.
+- Location links in the parts list and the footer links have a tap area of at least 24px. They look the same.
 
 ## Copy view link
 
