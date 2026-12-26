@@ -31,6 +31,11 @@
   --status-failed: #c8372f;
   --status-active: #2f7ae5;
   --status-queued: #7a7f87;
+  /* Text on a tinted chip. Darker than the mark colour so small labels reach 4.5:1. */
+  --status-lifted-ink: #125f41;
+  --status-low-ink: #7a4d00;
+  --status-active-ink: #1857b3;
+  --status-queued-ink: #545960;
 
   /* Scene */
   --scene-bg: #1b1d21;
@@ -79,6 +84,10 @@
     --status-failed: #ee5d54;
     --status-active: #5aa2ff;
     --status-queued: #8c919a;
+    --status-lifted-ink: var(--status-lifted);
+    --status-low-ink: var(--status-low);
+    --status-active-ink: var(--status-active);
+    --status-queued-ink: var(--status-queued);
 
     --scene-bg: #111214;
   }
@@ -115,6 +124,10 @@
   --color-blueprint: #0c2642;
   --color-blueprint-active: #5aa2ff;
   --color-status-queued: var(--status-queued);
+  --color-status-lifted-ink: var(--status-lifted-ink);
+  --color-status-low-ink: var(--status-low-ink);
+  --color-status-active-ink: var(--status-active-ink);
+  --color-status-queued-ink: var(--status-queued-ink);
   --color-scene: var(--scene-bg);
   --color-scene-ink: var(--scene-ink);
 

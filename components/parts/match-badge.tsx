@@ -2,8 +2,8 @@ import { MATCH_LABEL, type MatchType } from "@/lib/data"
 import { cn } from "@/lib/utils"
 
 const TONE: Record<MatchType, string> = {
-  exact_duplicate: "bg-status-lifted/15 text-status-lifted",
-  functional_substitute: "bg-status-active/15 text-status-active",
+  exact_duplicate: "bg-status-lifted/15 text-status-lifted-ink",
+  functional_substitute: "bg-status-active/15 text-status-active-ink",
   related: "bg-muted text-muted-foreground",
 }
 
