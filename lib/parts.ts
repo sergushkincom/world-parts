@@ -3,6 +3,7 @@ import {
   INVENTORY,
   PARTS,
   ROOMS,
+  hasScene,
   type BinLocation,
   type Equipment,
   type Part,
@@ -41,9 +42,9 @@ export function locationRoom(l: StoredLocation): RoomId {
   return isBin(l) ? (getEquipment(l.assetId)?.room ?? "workshop") : l.room
 }
 
-/** In world = the room has a 3D scene, so the location can be framed. */
+/** In world = the room has a scene, so the location can be opened. */
 export function isInWorld(l: StoredLocation) {
-  return getRoom(locationRoom(l)).scanned
+  return hasScene(locationRoom(l))
 }
 
 /** "cabinet B3", "rack R2, shelf 3", "crate 2", "inbound pallet, door 2". */
@@ -143,7 +144,7 @@ export function validateParts(): string[] {
   return issues
 }
 
-/** First bin in a scanned room that holds this part, so the camera can go there. */
+/** First bin in a room with a scene that holds this part, so the camera can go there. */
 export function spareInWorld(part: Part): BinLocation | undefined {
   return part.storedIn.find((l): l is BinLocation => isBin(l) && isInWorld(l))
 }

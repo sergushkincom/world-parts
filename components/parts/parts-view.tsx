@@ -29,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 
 const subscribeNoop = () => () => {}
-const scannedRooms = ROOMS.filter((r) => r.scanned).map((r) => r.name.toLowerCase()).join(", ")
+const scannedRooms = ROOMS.filter((r) => r.scanned || r.generated).map((r) => r.name.toLowerCase()).join(", ")
 
 /**
  * Level 0: the start screen. Every part, where it is, and whether to worry about it.
@@ -255,7 +255,7 @@ export function PartsView({ q, part, split = false }: { q: string; part: string 
                 key={f.id}
                 value={f.id}
                 disabled={counts[f.id] === 0 && filter !== f.id}
-                title={f.id === "room" ? `Stored or installed in a scanned room: ${scannedRooms}` : undefined}
+                title={f.id === "room" ? `Stored or installed in a room with a scene: ${scannedRooms}` : undefined}
                 className="gap-1.5 px-2.5"
               >
                 {f.label}

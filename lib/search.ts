@@ -114,7 +114,7 @@ export function searchPlant(q: string, worldObjects: WorldObject[]): { groups: R
   const groups: RoomResults[] = ROOMS.flatMap((room) => {
     const hits = hitsByRoom.get(room.id)
     if (!hits?.length) return []
-    return [{ room, inWorld: room.scanned, hits: hits.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) }]
+    return [{ room, inWorld: Boolean(room.scanned || room.generated), hits: hits.sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) }]
   }).sort((a, b) => Number(b.inWorld) - Number(a.inWorld))
 
   const options = groups.flatMap((g) =>

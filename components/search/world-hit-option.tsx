@@ -45,7 +45,7 @@ export function WorldHitOption({
         </span>
       </span>
       <span className="shrink-0 text-label tabular-nums text-muted-foreground">
-        {`${formatCount(object.splats ?? 0)} splats`}
+        {object.splats === null ? "generated still" : `${formatCount(object.splats)} splats`}
       </span>
     </li>
   )

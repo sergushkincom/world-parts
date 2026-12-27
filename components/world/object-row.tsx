@@ -31,7 +31,7 @@ function metaLine(o: WorldObject) {
   if (o.status === "queued") return "Waiting for the server"
   if (o.status === "segmenting") return "Segment view, then lift to splats"
   if (o.status === "failed") return o.failReason ?? "Segmentation failed"
-  const base = `${formatCount(o.splats ?? 0)} splats · ${o.views} views`
+  const base = o.splats === null ? `${o.views} view${o.views === 1 ? "" : "s"}` : `${formatCount(o.splats)} splats · ${o.views} views`
   return o.status === "low_confidence" ? `${base} · ${o.votes} votes` : base
 }
 

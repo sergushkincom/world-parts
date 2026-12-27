@@ -128,7 +128,7 @@ export function PlantSearch({
       {!searching && (
         state.hydrated ? (
           <p className="text-center text-label text-muted-foreground">
-            {`${PLANT_STATS.roomsScanned} of ${PLANT_STATS.roomsTotal} rooms scanned · ${state.objects.length} objects in world · ${PARTS_SUMMARY}`}
+            {`${PLANT_STATS.roomsScanned} of ${PLANT_STATS.roomsTotal} rooms scanned · ${PLANT_STATS.roomsGenerated} generated · ${state.objects.length} objects in world · ${PARTS_SUMMARY}`}
           </p>
         ) : (
           <Skeleton aria-hidden className="mx-auto h-4 w-72" />

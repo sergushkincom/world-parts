@@ -50,7 +50,8 @@ describe("what a room finds", () => {
   it("counts a shared part once in the estimate and once in each room", () => {
     const estimate = sweepEstimate(scanned, tier.secondsPerCall)
     assert.equal(estimate.rooms, scanned.length)
-    assert.equal(estimate.parts, PARTS.length)
+    assert.equal(estimate.parts, 15)
+    assert.equal(PARTS.length, 16)
     assert.ok(estimate.locations > estimate.parts)
     assert.equal(estimate.views, TIMING.sweepViews)
     assert.equal(estimate.seconds, scanned.length * TIMING.sweepViews * tier.secondsPerCall)

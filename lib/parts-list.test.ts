@@ -49,7 +49,7 @@ describe("part filters", () => {
     assert.equal(filtered("idle").test(part("IMP-160")), false)
   })
 
-  it("treats a scanned room as in world, and an unscanned shelf as not", () => {
+  it("treats a room with a scene as in world, and a shelf with no scene as not", () => {
     assert.deepEqual(partNos(PARTS.filter(filtered("room").test)), partNos(PARTS))
     const officeOnly: Part = {
       ...part("FUS-32A"),
@@ -67,7 +67,7 @@ describe("part filters", () => {
       stock: 4,
       idleSince: null,
     }
-    assert.equal(filtered("room").test(officeOnly), false)
+    assert.equal(filtered("room").test(officeOnly), true)
     assert.equal(filtered("room").test(loadingOnly), false)
     assert.equal(filtered("all").test(officeOnly), true)
     assert.equal(filtered("low").test(officeOnly), true)

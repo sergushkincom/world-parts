@@ -188,8 +188,9 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
   const bounds = roomAabb(PLAN_CALIBRATION[state.roomId]?.world ?? [[-4, -12], [4, 0]], world.home.position[1])
   // Spike: `?splat=lod` streams the level-of-detail version where a room has one; everything else is unchanged.
   const wantLod = React.useSyncExternalStore(subscribeNoop, readLodFlag, () => false)
-  const lodWorld = wantLod ? world.splat.lod : undefined
-  const worldSrc = lodWorld ? lodWorld.src : world.splat.src
+  const splat = world.splat
+  const lodWorld = wantLod ? splat?.lod : undefined
+  const worldSrc = lodWorld ? lodWorld.src : (splat?.src ?? "")
   const [seenSrc, setSeenSrc] = React.useState(worldSrc)
   if (worldSrc !== seenSrc) {
     setSeenSrc(worldSrc)
@@ -433,7 +434,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
           roomId={state.roomId}
           eyeY={world.home.position[1]}
           progress={status.kind === "loading" ? status.progress : 1}
-          sizeLabel={(lodWorld ?? world.splat).sizeLabel}
+          sizeLabel={(lodWorld ?? splat)?.sizeLabel ?? ""}
         />
       )}
       <SplatCanvas

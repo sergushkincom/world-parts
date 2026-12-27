@@ -52,13 +52,14 @@ export const SCENE = {
 export type CameraPose = { position: [number, number, number]; target: [number, number, number] }
 
 /**
- * One room's 3D capture: the still frame and the live SpAItial world (SOG), committed in public/.
- * Every world is a SpAItial text-to-world export, so the still's camera sits at the origin looking −Z in all of
- * them and one calibration (STILL_CAMERA in splat-mask.ts, measured on the workshop) serves every room.
+ * One room's picture: the still frame, and for a scanned room the live SpAItial world (SOG).
+ * Scanned worlds are SpAItial text-to-world exports, so the still's camera sits at the origin looking −Z in all of
+ * them and one calibration (STILL_CAMERA in splat-mask.ts, measured on the workshop) serves every scanned room.
+ * The office is an Infinigen still. It has no splat.
  */
 export interface RoomWorld {
   still: { src: string; alt: string }
-  splat: {
+  splat?: {
     src: string
     sizeLabel: string
     /**
@@ -150,9 +151,19 @@ export const WORLDS: Partial<Record<RoomId, RoomWorld>> = {
     cardTurn: 0.3,
     poses: {},
   },
+  office: {
+    still: {
+      src: "/rooms/office.jpg",
+      alt: "Still frame of the generated office: desks, chairs, a monitor and storage against the walls",
+    },
+    rotation: [0, 0, 0],
+    home: HOME,
+    cardTurn: 0.3,
+    poses: {},
+  },
 }
 
-/** The room's capture. Only scanned rooms are routed to, so every caller has one. */
+/** The room's picture. Only rooms with a scene are routed to, so every caller has one. */
 export function worldOf(room: RoomId): RoomWorld {
   return WORLDS[room] ?? WORLDS.workshop!
 }
@@ -235,6 +246,8 @@ export const COPY = {
   searchHintRoom: "Enter opens a match · no match segments the term in this view.",
   noResults: (q: string) => `No part called '${q}' — try a name or a part number`,
   notScannedNote: "Not scanned yet — scan this room to locate parts in 3D",
+  generatedNote: "Generated, not scanned. The still is an Infinigen room. There is no splat.",
+  liveGenerated: "This room is a generated still. There is no splat.",
   scanRoomTooltip: "needs a capture",
   backToPlant: "Plant",
   scanForMore: "Scan room for more objects…",
@@ -668,6 +681,54 @@ export const SEED_OBJECTS: WorldObject[] = [
     firstSegmentedAt: "2026-11-13T13:01:20.000Z",
     polygon: [[731, 493], [767, 493], [767, 567], [731, 567]],
   },
+  /* Office: hand-placed on the Infinigen still. No splat counts, because this room was not scanned. */
+  {
+    id: "obj-office-shelf",
+    name: "shelf",
+    concept: "shelf",
+    assetId: "SH-02",
+    kind: "equipment",
+    room: "office",
+    bins: ["A1", "A2", "B1", "B2"],
+    colorIndex: 6,
+    splats: null,
+    views: 1,
+    votes: 1,
+    status: "lifted",
+    firstSegmentedAt: "2026-12-27T20:08:00.000Z",
+    polygon: [[608, 636], [788, 624], [796, 818], [616, 830]],
+  },
+  {
+    id: "obj-office-desk",
+    name: "desk",
+    concept: "desk",
+    assetId: "D-12",
+    kind: "equipment",
+    room: "office",
+    colorIndex: 2,
+    splats: null,
+    views: 1,
+    votes: 1,
+    status: "lifted",
+    firstSegmentedAt: "2026-12-27T20:08:00.000Z",
+    polygon: [[1236, 548], [1416, 540], [1432, 728], [1252, 740]],
+  },
+  {
+    id: "obj-office-cabinet",
+    name: "cabinet",
+    concept: "cabinet",
+    assetId: "CB-03",
+    kind: "equipment",
+    room: "office",
+    bins: ["A", "B", "C"],
+    colorIndex: 4,
+    splats: null,
+    views: 1,
+    votes: 1,
+    status: "lifted",
+    firstSegmentedAt: "2026-12-27T20:08:00.000Z",
+    polygon: [[1420, 636], [1788, 624], [1796, 792], [1432, 804]],
+  },
 ]
 
 /**
@@ -709,6 +770,8 @@ export interface Room {
   id: RoomId
   name: string
   scanned: boolean
+  /** Infinigen still, not a SpAItial scan. The plan can open it. Scan rooms cannot. */
+  generated?: boolean
   /** Zone outline in floor-plan pixel space (PLAN.width × PLAN.height). */
   polygon: Point[]
   /** Where the label and search pin sit, in plan space. */
@@ -756,6 +819,12 @@ export const PLAN_CALIBRATION: Partial<Record<RoomId, { world: [Point, Point]; p
     world: [[-2, -21], [2, 0]],
     plan: [[1625, 440], [868, 530]],
     facing: "east",
+  },
+  // Office shell from Infinigen: about 5.4 m by 4.6 m. Door on the corridor, looking south.
+  office: {
+    world: [[-2.7, -4.6], [2.7, 0]],
+    plan: [[860, 760], [1175, 545]],
+    facing: "south",
   },
 }
 
@@ -808,6 +877,7 @@ export const ROOMS: Room[] = [
     id: "office",
     name: "Office",
     scanned: false,
+    generated: true,
     polygon: [[860, 545], [1175, 545], [1175, 760], [860, 760]],
     anchor: [1017, 590],
   },
@@ -827,13 +897,22 @@ export const ROOMS: Room[] = [
   },
 ]
 
-/** Rooms with a 3D capture. Search treats their equipment as "in world". */
+/** Rooms with a SpAItial capture. Scan rooms and Live 3D stay on these. */
 export const isScanned = (room: RoomId) => ROOMS.some((r) => r.id === room && r.scanned)
+
+/** Rooms the plan and search can open: a scan, or the generated office still. */
+export const hasScene = (room: RoomId) => ROOMS.some((r) => r.id === room && (r.scanned || r.generated))
+
+export function roomStatus(room: Room): "scanned" | "generated" | "not scanned" {
+  if (room.scanned) return "scanned"
+  if (room.generated) return "generated"
+  return "not scanned"
+}
 
 /**
  * How the rooms connect. Every room opens onto the corridor; the corridor's doors are drawn on its still
  * (polygon, still-frame space). A room's own door is behind its camera, so it has no polygon: the room
- * chrome shows it as a button. Office and loading bay have no capture yet, so their doors say so.
+ * chrome shows it as a button. The office is generated. The loading bay has no capture yet.
  */
 export type Door = { to: RoomId; label: string; polygon?: Point[] }
 
@@ -848,6 +927,7 @@ export const DOORS: Partial<Record<RoomId, Door[]>> = {
   workshop: [{ to: "corridor", label: "Corridor" }],
   storeroom: [{ to: "corridor", label: "Corridor" }],
   production: [{ to: "corridor", label: "Corridor" }],
+  office: [{ to: "corridor", label: "Corridor" }],
 }
 
 /* ------------------------------------------------------------------ */
@@ -1170,6 +1250,19 @@ const PART_RECORDS: Omit<Part, "stock">[] = [
       { room: "loading", location: "inbound pallet, door 2", qty: 12 },
     ],
   },
+  {
+    partNo: "LBL-40",
+    name: "Label roll 40 mm",
+    description: "Thermal label roll, 40 mm wide, 25 mm core, for the office printer",
+    unitPrice: 9.5,
+    supplier: "Supplier A",
+    lastCounted: "2026-11-06",
+    idleSince: null,
+    similar: [],
+    aliases: [],
+    installedIn: [],
+    storedIn: [{ assetId: "CB-03", bin: "A", qty: 3 }],
+  },
 ]
 
 export const PARTS: Part[] = PART_RECORDS.map((p) => ({
@@ -1179,6 +1272,7 @@ export const PARTS: Part[] = PART_RECORDS.map((p) => ({
 
 export const PLANT_STATS = {
   roomsScanned: ROOMS.filter((r) => r.scanned).length,
+  roomsGenerated: ROOMS.filter((r) => r.generated).length,
   roomsTotal: ROOMS.length,
   partRecords: PARTS.length,
   unitsInStock: PARTS.reduce((sum, p) => sum + p.stock, 0),

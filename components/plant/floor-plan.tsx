@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { PLAN, ROOMS, type Point, type Room, type RoomId } from "@/lib/data"
+import { PLAN, ROOMS, hasScene, roomStatus, type Point, type Room, type RoomId } from "@/lib/data"
 import { cn } from "@/lib/utils"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { PlanViewport, type PlanView, type ViewportSize } from "@/components/plant/plan-viewport"
@@ -47,7 +47,7 @@ function layoutPins(
   scanRoom: RoomId | null,
 ): PinLayout[] {
   const rank = (r: Room) =>
-    r.id === scanRoom ? 0 : r.id === focusRoom ? 1 : hits?.has(r.id) ? 2 : r.scanned ? 3 : 4
+    r.id === scanRoom ? 0 : r.id === focusRoom ? 1 : hits?.has(r.id) ? 2 : hasScene(r.id) ? 3 : 4
   const ordered = ROOMS.map((room, i) => ({ room, i })).sort((a, b) => rank(a.room) - rank(b.room) || a.i - b.i)
   const visible = ordered.flatMap(({ room }) => {
     const ax = view.x + room.anchor[0] * view.s
@@ -85,7 +85,8 @@ function layoutPins(
 }
 
 function PinContent({ room, lit, scanning }: { room: Room; lit: boolean; scanning: boolean }) {
-  const status = room.scanned ? "scanned" : "not scanned"
+  const status = roomStatus(room)
+  const open = hasScene(room.id)
   return (
     <>
       {scanning || lit ? (
@@ -93,14 +94,14 @@ function PinContent({ room, lit, scanning }: { room: Room; lit: boolean; scannin
       ) : (
         <span
           aria-hidden
-          className={cn("size-1.5 shrink-0 rounded-full", room.scanned ? "bg-status-lifted" : "bg-status-queued")}
+          className={cn("size-1.5 shrink-0 rounded-full", open ? "bg-status-lifted" : "bg-status-queued")}
         />
       )}
       <span>{room.name}</span>
       <span aria-hidden className="text-muted-foreground">
         ·
       </span>
-      <span className={cn(room.scanned ? "text-status-lifted" : "text-muted-foreground")}>{status}</span>
+      <span className={cn(open ? "text-status-lifted" : "text-muted-foreground")}>{status}</span>
     </>
   )
 }
@@ -183,7 +184,7 @@ export function FloorPlan({
               onClick={() => onRoom(room)}
               className={cn(
                 "motion-transition cursor-pointer fill-transparent stroke-transparent transition-[fill,stroke] duration-200",
-                room.scanned && "fill-blueprint-active/8 stroke-blueprint-active/60",
+                hasScene(room.id) && "fill-blueprint-active/8 stroke-blueprint-active/60",
                 hovered === room.id && "fill-white/8 stroke-white/50",
                 lit && "fill-status-active/10 stroke-status-active/70",
                 focused && "fill-status-active/20 stroke-status-active",
@@ -203,8 +204,8 @@ export function FloorPlan({
         const lit = hits?.has(room.id) ?? false
         const scanning = scanRoom === room.id
         const dim = hits !== null && !lit && focusRoom !== room.id && !scanning
-        const status = room.scanned ? "scanned" : "not scanned"
-        const label = `${room.name}, ${status}${scanning ? ", scanning" : ""}${lit ? ", has matches" : ""}${room.scanned ? " — open in 3D" : ""}`
+        const status = roomStatus(room)
+        const label = `${room.name}, ${status}${scanning ? ", scanning" : ""}${lit ? ", has matches" : ""}${hasScene(room.id) ? " — open" : ""}`
         const common = {
           type: "button" as const,
           "aria-label": label,
@@ -243,7 +244,7 @@ export function FloorPlan({
                   aria-hidden
                   className={cn(
                     "flex size-3 items-center justify-center rounded-full border-2 border-background shadow-sm",
-                    scanning || lit ? "bg-status-active" : room.scanned ? "bg-status-lifted" : "bg-status-queued",
+                    scanning || lit ? "bg-status-active" : hasScene(room.id) ? "bg-status-lifted" : "bg-status-queued",
                     (focusRoom === room.id || scanning) && "ring-2 ring-status-active",
                   )}
                 />
