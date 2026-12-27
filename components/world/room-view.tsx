@@ -16,7 +16,15 @@ import { readJSON, writeJSON } from "@/lib/storage"
 import { isSplatQuality, pixelRatioFor, type SplatQuality } from "@/lib/splat-quality"
 import { formatRoute, navigate } from "@/hooks/use-hash-route"
 import { copyText } from "@/lib/clipboard"
-import { formatCamera, formatCut, parseCamera, parseCut } from "@/lib/view-link"
+import {
+  formatCamera,
+  formatCut,
+  formatMeasure,
+  parseCamera,
+  parseCut,
+  parseMeasure,
+  type MeasureTape,
+} from "@/lib/view-link"
 import { ShortcutLearningProvider, useShortcutLearning } from "@/hooks/use-shortcut-learning"
 import { useWorldShortcuts } from "@/hooks/use-world-shortcuts"
 import { DRAWABLE, useWorld } from "@/components/world/world-provider"
@@ -39,6 +47,7 @@ type RoomRoute = {
   cam?: string | null
   move?: LocomotionMode | null
   cut?: string | null
+  measure?: string | null
 }
 
 const CUT_OFF: SectionCutState = { axis: "z", metres: 0 }
@@ -93,9 +102,9 @@ function useObjectInHash(route: RoomRoute) {
     const open = state.objects.find((o) => o.id === state.cardId)
     const key = open ? objectKey(open, state.objects) : null
     appliedRef.current = key
-    const { room, q, object, part, cam, move, cut } = routeRef.current
+    const { room, q, object, part, cam, move, cut, measure } = routeRef.current
     // The copied camera belongs to this object. A different card is a different view.
-    // Walk or Orbit, and the cut, stay: they describe the view, not the card.
+    // Walk or Orbit, the cut, and the tape stay: they describe the view, not the card.
     const sameObject =
       open != null && object != null && (open.id === object || open.concept === object || key === object)
     navigate(
@@ -108,6 +117,7 @@ function useObjectInHash(route: RoomRoute) {
         cam: sameObject ? cam : null,
         move: move ?? null,
         cut: cut ?? null,
+        measure: measure ?? null,
       },
       { replace: true },
     )
@@ -196,10 +206,12 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const sharedPose = React.useMemo(() => parseCamera(route.cam), [route.cam])
   const linkMove = route.move ?? null
   const linkCut = route.cut ?? null
+  const linkMeasure = route.measure ?? null
   const cutOn = (parseCut(linkCut)?.metres ?? 0) > 0
+  const restoredMeasure = parseMeasure(linkMeasure)
   // A pasted view opens in Live 3D. An older link has only the camera, so it still does.
-  const openLive = sharedPose != null || linkMove === "walk" || cutOn
-  const liveKey = openLive ? `${route.cam ?? ""}|${linkMove ?? ""}|${linkCut ?? ""}` : ""
+  const openLive = sharedPose != null || linkMove === "walk" || cutOn || restoredMeasure != null
+  const liveKey = openLive ? `${route.cam ?? ""}|${linkMove ?? ""}|${linkCut ?? ""}|${linkMeasure ?? ""}` : ""
   const [mode, setMode] = React.useState<ViewMode>(openLive ? "live" : "still")
   const [seenLiveKey, setSeenLiveKey] = React.useState(liveKey)
   if (liveKey !== seenLiveKey) {
@@ -216,10 +228,22 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   // When the link names a mode or a cut, use it. The first render already defaults a
   // missing one to Orbit and no cut, so an older link opens as before. Later, a
   // navigation that simply omits them leaves the controls alone. A new room starts whole.
-  const [linkStamp, setLinkStamp] = React.useState({ room: route.room, move: linkMove, cut: linkCut })
-  if (route.room !== linkStamp.room || linkMove !== linkStamp.move || linkCut !== linkStamp.cut) {
+  const [linkStamp, setLinkStamp] = React.useState({
+    room: route.room,
+    move: linkMove,
+    cut: linkCut,
+    measure: linkMeasure,
+  })
+  const [savedMeasure, setSavedMeasure] = React.useState<MeasureTape | null>(restoredMeasure)
+  const [measuring, setMeasuring] = React.useState(restoredMeasure != null)
+  if (
+    route.room !== linkStamp.room ||
+    linkMove !== linkStamp.move ||
+    linkCut !== linkStamp.cut ||
+    linkMeasure !== linkStamp.measure
+  ) {
     const roomChanged = route.room !== linkStamp.room
-    setLinkStamp({ room: route.room, move: linkMove, cut: linkCut })
+    setLinkStamp({ room: route.room, move: linkMove, cut: linkCut, measure: linkMeasure })
     if (linkMove) setLocomotion(linkMove)
     if (roomChanged) {
       setSectionCut(cutInRoom(route.room, parseCut(linkCut) ?? CUT_OFF))
@@ -229,8 +253,15 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
       if (nextCut) setSectionCut(cutInRoom(route.room, nextCut))
       if (sectionOpensFor(nextCut)) setSection({ open: true, focus: false })
     }
+    const nextMeasure = parseMeasure(linkMeasure)
+    if (nextMeasure) {
+      setSavedMeasure(nextMeasure)
+      setMeasuring(true)
+    } else if (roomChanged) {
+      // Copying with no finished tape drops `measure` from the link. Leave Measure as the viewer left it.
+      setSavedMeasure(null)
+    }
   }
-  const [measuring, setMeasuring] = React.useState(false)
   const toggleSection = React.useCallback((open: boolean) => {
     setSection({ open, focus: open })
     // Closed means whole. A cut with no control on screen would look like a broken scan.
@@ -248,12 +279,13 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
         cam: null,
         move: route.move ?? null,
         cut: route.cut ?? null,
+        measure: route.measure ?? null,
       },
       { replace: true },
     )
     closeCard()
     clearSelection()
-  }, [route.room, route.q, route.move, route.cut, closeCard, clearSelection])
+  }, [route.room, route.q, route.move, route.cut, route.measure, closeCard, clearSelection])
   exitFocusRef.current = () => {
     if (mode !== "live" || !splatRef.current?.inFocus()) return false
     leaveFocus()
@@ -286,6 +318,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
       notify("Couldn't copy the view")
       return false
     }
+    const tape = splatRef.current?.getMeasure() ?? null
     const id = state.cardId ?? state.framedId ?? (state.selection.length === 1 ? state.selection[0] : null)
     const object = id ? state.objects.find((o) => o.id === id) : undefined
     const key = object ? objectKey(object, state.objects) : null
@@ -302,6 +335,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
       cam: formatCamera(pose),
       move: locomotion,
       cut: formatCut(sectionCut),
+      measure: tape ? formatMeasure(tape) : null,
     }
     const url = `${window.location.origin}${window.location.pathname}${formatRoute(next)}`
     if (!(await copyText(url))) {
@@ -340,13 +374,17 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     return () => window.removeEventListener("keydown", onKey)
   }, [mode, frame, noteKey])
 
-  // A new room starts a new walk. The tape is this room's scan, so it goes too.
-  // The section cut follows the link in render, so a copied cut is not cleared here.
+  // A new room starts a new walk. The tape is this room's scan, so it goes too,
+  // unless the link brought one for this room. The section cut follows the link in render.
   React.useEffect(() => {
     setViewpoint(null)
     setVisited([])
-    setMeasuring(false)
+    const tape = parseMeasure(route.measure)
+    setSavedMeasure(tape)
+    setMeasuring(tape != null)
     setAnchors({})
+    // Copying a view writes `measure` on the same room. That must not reset the walk.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- room is the key; the tape is read from the link that opened it
   }, [route.room])
 
   React.useEffect(() => {
@@ -382,6 +420,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
       event.preventDefault()
       event.stopImmediatePropagation()
       setMeasuring(false)
+      setSavedMeasure(null)
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
@@ -417,13 +456,24 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           mode={mode}
           onMode={(next) => {
             setMode(next)
-            if (next !== "live") setMeasuring(false)
+            if (next !== "live") {
+              setMeasuring(false)
+              setSavedMeasure(null)
+              return
+            }
+            const tape = parseMeasure(route.measure)
+            if (!tape) return
+            setSavedMeasure(tape)
+            setMeasuring(true)
           }}
           locomotion={locomotion}
           onLocomotion={setLocomotion}
           walkDisabledReason={mode !== "live" ? "Switch to Live 3D to walk" : null}
           measuring={measuring}
-          onMeasuring={setMeasuring}
+          onMeasuring={(on) => {
+            setMeasuring(on)
+            if (!on) setSavedMeasure(null)
+          }}
           measureDisabledReason={mode !== "live" ? "Switch to Live 3D to measure" : null}
           onReset={() => (mode === "live" ? splatRef.current?.reset() : frame(null))}
           quality={quality}
@@ -464,6 +514,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             onFallback={() => {
               setMode("still")
               setMeasuring(false)
+              setSavedMeasure(null)
             }}
             onCamera={(view) => {
               minimapRef.current?.setCamera(view)
@@ -475,6 +526,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             onAttractChange={setTouring}
             locomotion={mode === "live" ? locomotion : "orbit"}
             measuring={mode === "live" && measuring}
+            savedMeasure={savedMeasure}
             sectionCut={sectionCut}
             partNo={route.part ?? null}
             sharedPose={sharedPose}

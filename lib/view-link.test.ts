@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { formatRoute, parseRoute } from "@/hooks/use-hash-route"
-import { formatCamera, formatCut, parseCamera, parseCut, parseMove } from "./view-link.ts"
+import { formatCamera, formatCut, formatMeasure, parseCamera, parseCut, parseMeasure, parseMove } from "./view-link.ts"
 
 const pose = {
   position: [0.1, 1.6, -2] as [number, number, number],
@@ -46,6 +46,7 @@ describe("camera link", () => {
       cam,
       move: null,
       cut: null,
+      measure: null,
     })
     assert.equal(formatRoute(route), `?room=workshop&object=pump&part=IMP-10&cam=${cam}&q=pump`)
 
@@ -55,6 +56,7 @@ describe("camera link", () => {
       assert.equal(broken.cam, null)
       assert.equal(broken.move, null)
       assert.equal(broken.cut, null)
+      assert.equal(broken.measure, null)
     }
     assert.equal(formatRoute(broken).includes("cam"), false)
 
@@ -96,6 +98,7 @@ describe("copied view mode and cut", () => {
     if (older.level !== "room") return
     assert.equal(older.move, null)
     assert.equal(older.cut, null)
+    assert.equal(older.measure, null)
     assert.equal(formatRoute(older), `?room=workshop&object=pump&cam=${cam}`)
 
     const saved = parseRoute(`?room=workshop&cam=${cam}&move=walk&cut=z,4.2`)
@@ -119,5 +122,54 @@ describe("copied view mode and cut", () => {
     assert.equal(ignored.cut, null)
     assert.equal(formatRoute(ignored).includes("move"), false)
     assert.equal(formatRoute(ignored).includes("cut"), false)
+  })
+})
+
+describe("copied measurement", () => {
+  const tape = [
+    { x: 0.1, y: 0.02, z: -2 },
+    { x: 2.204, y: 0.02, z: -2.006 },
+  ] as const
+
+  it("writes both ends at two decimals, and reads them back", () => {
+    assert.equal(formatMeasure(tape), "0.10,0.02,-2.00,2.20,0.02,-2.01")
+    assert.deepEqual(parseMeasure(formatMeasure(tape)), [
+      { x: 0.1, y: 0.02, z: -2 },
+      { x: 2.2, y: 0.02, z: -2.01 },
+    ])
+    assert.deepEqual(parseMeasure(" 0.50, 1.60, -3.00, 0.50, 1.20, -8.00 "), [
+      { x: 0.5, y: 1.6, z: -3 },
+      { x: 0.5, y: 1.2, z: -8 },
+    ])
+    assert.equal(parseMeasure(null), null)
+    assert.equal(parseMeasure(""), null)
+    assert.equal(parseMeasure("0,1,2,3,4"), null)
+    assert.equal(parseMeasure("a,1,2,3,4,5"), null)
+    assert.equal(parseMeasure("0,1,200,0,1,-1"), null)
+  })
+
+  it("keeps the tape on a room link and drops a bad one", () => {
+    const cam = formatCamera(pose)
+    const measure = formatMeasure(tape)
+    const saved = parseRoute(`?room=workshop&cam=${cam}&move=walk&cut=z,4.2&measure=${measure}`)
+    assert.equal(saved.level, "room")
+    if (saved.level !== "room") return
+    assert.equal(saved.measure, "0.10,0.02,-2.00,2.20,0.02,-2.01")
+    assert.equal(
+      formatRoute(saved),
+      `?room=workshop&cam=${cam}&move=walk&cut=z,4.20&measure=0.10,0.02,-2.00,2.20,0.02,-2.01`,
+    )
+
+    const older = parseRoute(`?room=workshop&cam=${cam}`)
+    assert.equal(older.level, "room")
+    if (older.level !== "room") return
+    assert.equal(older.measure, null)
+    assert.equal(formatRoute(older).includes("measure"), false)
+
+    const broken = parseRoute(`?room=workshop&cam=${cam}&measure=nope`)
+    assert.equal(broken.level, "room")
+    if (broken.level !== "room") return
+    assert.equal(broken.measure, null)
+    assert.equal(formatRoute(broken).includes("measure"), false)
   })
 })

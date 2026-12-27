@@ -5,7 +5,7 @@ import dynamic from "next/dynamic"
 import { TriangleAlertIcon } from "lucide-react"
 import { OBJECT_PALETTE, PLAN_CALIBRATION, worldOf, type CameraPose, type WorldObject } from "@/lib/data"
 import { beginFocus, type FocusSession } from "@/lib/focus-mode"
-import { formatCamera } from "@/lib/view-link"
+import { formatCamera, formatMeasure, type MeasureTape } from "@/lib/view-link"
 import { tourStops } from "@/lib/tour"
 import { floorY, guideSpot } from "@/lib/guide"
 import { sectionSpan, type SectionCutState } from "@/lib/section"
@@ -85,6 +85,8 @@ export type SplatViewHandle = {
   reset: () => void
   /** Where the camera stands and where it looks, or null before the world is up. */
   getPose: () => CameraPose | null
+  /** The finished tape, or null when Measure has fewer than two points. */
+  getMeasure: () => MeasureTape | null
   /** True once a framed object has a camera to return to. */
   inFocus: () => boolean
 }
@@ -115,6 +117,8 @@ type SplatViewProps = {
   locomotion?: LocomotionMode
   /** Two-point distance. Callouts and the idle tour stand down while this is on. */
   measuring?: boolean
+  /** A tape from a copied link. Applied once the scan is up, so a colleague sees the same reading. */
+  savedMeasure?: MeasureTape | null
   /** The part open in the room. In Walk, the floor path runs to where that part is kept. */
   partNo?: string | null
   /**
@@ -150,6 +154,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     onAttractChange,
     locomotion = "orbit",
     measuring = false,
+    savedMeasure = null,
     partNo = null,
     sharedPose = null,
     sectionCut,
@@ -165,20 +170,26 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     sessionRef.current = session
     setFocusing((on) => (on === (session != null) ? on : session != null))
   }, [])
-  React.useImperativeHandle(handle, () => ({
-    flyTo: (pose) => ref.current?.flyTo(pose),
-    reset: () => ref.current?.reset(),
-    getPose: () => ref.current?.getPose() ?? null,
-    inFocus: () => sessionRef.current != null,
-  }))
   const markersRef = React.useRef<MarkersHandle>(null)
   const measureRef = React.useRef<MeasureOverlayHandle>(null)
   const pathRef = React.useRef<FloorPathHandle>(null)
   const cubeRef = React.useRef<ViewCubeHandle>(null)
-  const [measurePoints, setMeasurePoints] = React.useState<MeasurePoint[]>([])
+  const [measurePoints, setMeasurePoints] = React.useState<MeasurePoint[]>(() =>
+    savedMeasure ? [savedMeasure[0], savedMeasure[1]] : [],
+  )
   const measurePointsRef = React.useRef(measurePoints)
   measurePointsRef.current = measurePoints
   const [measureIssue, setMeasureIssue] = React.useState<MeasureIssue>("none")
+  React.useImperativeHandle(handle, () => ({
+    flyTo: (pose) => ref.current?.flyTo(pose),
+    reset: () => ref.current?.reset(),
+    getPose: () => ref.current?.getPose() ?? null,
+    getMeasure: () => {
+      const points = measurePointsRef.current
+      return points.length >= 2 ? [points[0], points[1]] : null
+    },
+    inFocus: () => sessionRef.current != null,
+  }))
   const { state, hover } = useWorld()
   const hoverRef = React.useRef(hover)
   hoverRef.current = hover
@@ -323,6 +334,16 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     setMeasurePoints([])
     setMeasureIssue("none")
   }, [measuring])
+
+  // A copied tape lands once. The live points stay if they already round to that same link.
+  const savedMeasureKey = savedMeasure ? formatMeasure(savedMeasure) : ""
+  React.useEffect(() => {
+    if (!savedMeasure || !measuring) return
+    const current = measurePointsRef.current
+    if (current.length >= 2 && formatMeasure([current[0], current[1]]) === savedMeasureKey) return
+    setMeasurePoints([savedMeasure[0], savedMeasure[1]])
+    setMeasureIssue("none")
+  }, [savedMeasure, savedMeasureKey, measuring])
 
   const onMeasurePick = React.useCallback((pick: SurfacePick) => {
     if (pick.status === "stale") return
