@@ -7,7 +7,7 @@ import type { InventoryHit } from "@/lib/search"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
-/** Shown when an unscanned room is picked: what's in stock there, and why it can't open in 3D. */
+/** Shown when a room with no scene is picked: what's in stock there, and why it can't open. */
 export function RoomNote({ room, hits, onClose }: { room: Room; hits: InventoryHit[]; onClose: () => void }) {
   return (
     <section

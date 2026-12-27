@@ -21,7 +21,7 @@ export const PART_FILTERS: { id: PartFilter; label: string; test: (p: Part) => b
   { id: "all", label: "All", test: () => true },
   { id: "low", label: "Low stock", test: isLowStock },
   { id: "idle", label: "Idle", test: isIdle },
-  { id: "room", label: "In world", test: (p) => ROOMS.some((r) => r.scanned && partInRoom(p, r.id)) },
+  { id: "room", label: "In world", test: (p) => ROOMS.some((r) => (r.scanned || r.generated) && partInRoom(p, r.id)) },
 ]
 
 /** Part numbers are typed with or without dashes and spaces: "6205 2rs" finds BRG-6205-2RS. */

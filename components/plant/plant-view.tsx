@@ -59,7 +59,7 @@ export function PlantView({ q, pin = null }: { q: string; pin?: RoomId | null })
 
   const openRoom = (room: Room) => {
     setScanOpen(false)
-    if (room.scanned) {
+    if (room.scanned || room.generated) {
       const match = options.find((o) => o.room.id === room.id && o.hit.kind !== "inventory")
       if (match) openOption(match)
       else navigate({ level: "room", room: room.id, object: null, q: "" })

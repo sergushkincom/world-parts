@@ -152,7 +152,7 @@ function SweepSetup() {
       </p>
       <p className="text-label text-pretty text-muted-foreground">
         {picked.length === 0
-          ? "Office and the loading bay have no capture, so they stay out."
+          ? "The office is generated, and the loading bay has no capture, so they stay out."
           : `${paceLine(TIMING.sweepViews, tier.secondsPerCall, tier.label, PREVIEW_MS_PER_ROOM)} Cancel keeps whatever is already found.`}
       </p>
       {estimate.locations > estimate.parts && (
@@ -189,7 +189,7 @@ function SweepSetup() {
                 <label htmlFor={fieldId} className="flex min-w-0 flex-1 items-center gap-2 text-row">
                   <span className="min-w-0 flex-1 truncate">{room.name}</span>
                   <span className="shrink-0 text-label tabular-nums text-muted-foreground">
-                    {room.scanned ? (count === 0 ? "no parts" : countPhrase(count, "part")) : "needs a capture"}
+                    {room.scanned ? (count === 0 ? "no parts" : countPhrase(count, "part")) : room.generated ? "generated" : "needs a capture"}
                   </span>
                 </label>
               </div>

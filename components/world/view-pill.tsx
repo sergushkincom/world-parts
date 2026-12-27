@@ -73,6 +73,7 @@ const seg =
 export function ViewPill({
   mode,
   onMode,
+  liveDisabledReason,
   locomotion,
   onLocomotion,
   walkDisabledReason,
@@ -93,6 +94,8 @@ export function ViewPill({
 }: {
   mode: ViewMode
   onMode: (mode: ViewMode) => void
+  /** Why Live 3D is greyed out, or null when this room has a splat. */
+  liveDisabledReason: string | null
   locomotion: LocomotionMode
   onLocomotion: (locomotion: LocomotionMode) => void
   /** Set when Walk cannot run. The text is the accessible explanation. */
@@ -174,12 +177,32 @@ export function ViewPill({
               Still
             </button>
           </Tip>
-          <Tip label="Live 3D">
-            <button type="button" className={seg} aria-pressed={mode === "live"} onClick={() => onMode("live")}>
-              <span className="panel:hidden">3D</span>
-              <span className="hidden panel:inline">Live 3D</span>
-            </button>
-          </Tip>
+          {liveDisabledReason ? (
+            <Tip label={liveDisabledReason}>
+              <span
+                tabIndex={0}
+                role="button"
+                aria-disabled="true"
+                aria-pressed={false}
+                aria-label={`Live 3D. ${liveDisabledReason}`}
+                className={cn(seg, "cursor-not-allowed opacity-40")}
+                onClick={(event) => event.preventDefault()}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") event.preventDefault()
+                }}
+              >
+                <span className="panel:hidden">3D</span>
+                <span className="hidden panel:inline">Live 3D</span>
+              </span>
+            </Tip>
+          ) : (
+            <Tip label="Live 3D">
+              <button type="button" className={seg} aria-pressed={mode === "live"} onClick={() => onMode("live")}>
+                <span className="panel:hidden">3D</span>
+                <span className="hidden panel:inline">Live 3D</span>
+              </button>
+            </Tip>
+          )}
         </div>
 
         <span aria-hidden className="mx-0.5 hidden h-5 w-px shrink-0 bg-white/20 panel:block" />

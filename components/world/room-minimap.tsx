@@ -372,7 +372,7 @@ export const RoomMinimap = React.forwardRef<MinimapHandle, Props>(function RoomM
   if (!room || !map) return null
 
   const points = (VIEWPOINTS[roomId] ?? []).map((v) => ({ ...v, at: map.toPlan(v.pose.position[0], v.pose.position[2]) }))
-  const others = ROOMS.filter((r) => r.id !== roomId && !r.scanned).length
+  const others = ROOMS.filter((r) => r.id !== roomId && !r.scanned && !r.generated).length
   const mode = find
     ? `FIND · ${find.name}`
     : !live
@@ -669,7 +669,7 @@ export const RoomMinimap = React.forwardRef<MinimapHandle, Props>(function RoomM
       </svg>
 
       {wide && others > 0 && (
-        <p className="text-[11px] text-white/60 max-panel:hidden">{others} more rooms · inventory only</p>
+        <p className="text-[11px] text-white/60 max-panel:hidden">{others} more {others === 1 ? "room" : "rooms"} · inventory only</p>
       )}
     </div>
   )

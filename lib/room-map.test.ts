@@ -57,8 +57,9 @@ describe("room footprints", () => {
   it("drops an object with nothing to place, and a room with no walls", () => {
     const laid = roomFootprints("workshop", [{ id: "obj-new", name: "new", polygon: null }])
     assert.equal(laid?.marks.length, 0)
-    assert.equal(roomFootprints("office", sources("workshop")), null)
-    assert.equal(calibratedBox("office"), null)
+    assert.equal(roomFootprints("loading", sources("workshop")), null)
+    assert.equal(calibratedBox("loading"), null)
+    assert.ok(calibratedBox("office"))
   })
 
   it("sorts shapes by name so tab order stays put", () => {

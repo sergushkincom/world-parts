@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { ROOMS, type RoomId } from "@/lib/data"
+import { ROOMS, hasScene, type RoomId } from "@/lib/data"
 import type { LocomotionMode } from "@/lib/walk"
 import { formatCamera, formatCut, parseCamera, parseCut, parseMove } from "@/lib/view-link"
 
@@ -29,7 +29,7 @@ export function parseRoute(search: string): Route {
   const params = new URLSearchParams(search)
   const q = params.get("q") ?? ""
   const part = params.get("part")
-  const room = ROOMS.find((r) => r.id === params.get("room") && r.scanned)
+  const room = ROOMS.find((r) => r.id === params.get("room") && hasScene(r.id))
   if (room) {
     const pose = parseCamera(params.get("cam"))
     const cut = parseCut(params.get("cut"))

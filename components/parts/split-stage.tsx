@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { BoxIcon } from "lucide-react"
-import { isScanned, worldOf, type Part, type RoomId } from "@/lib/data"
+import { COPY, hasScene, isScanned, worldOf, type Part, type RoomId } from "@/lib/data"
 import { equipmentFor, getRoom } from "@/lib/parts"
 import { partPlace } from "@/lib/parts-list"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -49,9 +49,9 @@ export function SplitStage({
   // Without a selection the camera stays in the last room it showed.
   const lastRoom = React.useRef<RoomId>(START_ROOM)
   const room = place?.room ?? lastRoom.current
-  if (isScanned(room)) lastRoom.current = room
+  if (hasScene(room)) lastRoom.current = room
 
-  if (!isScanned(room)) {
+  if (!hasScene(room)) {
     return (
       <div className="relative flex h-full flex-col gap-3 bg-background p-3">
         {/* Sized like the plan view's card: the whole building fits, so the lit room is always in sight. */}
@@ -63,7 +63,7 @@ export function SplitStage({
             <FloorPlan
               hits={null}
               focusRoom={room}
-              onRoom={(r) => r.scanned && navigate({ level: "room", room: r.id, object: null, q: "" })}
+              onRoom={(r) => hasScene(r.id) && navigate({ level: "room", room: r.id, object: null, q: "" })}
             />
           </div>
         </div>
@@ -108,7 +108,8 @@ function SplitRoom({
   const { state, setRoom, select, frame, hover, clearSelection, closeCard } = useWorld()
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
   // Landing here by default shows the still frame: the live room is a large download, so it waits for a click.
-  const [live, setLive] = React.useState(() => !isLandingSplit())
+  const canLive = isScanned(room)
+  const [live, setLive] = React.useState(() => canLive && !isLandingSplit())
   // The object this view selected itself; any other selection came from a click in 3D.
   const applied = React.useRef<string | null>(null)
 
@@ -162,7 +163,7 @@ function SplitRoom({
   return (
     <div className="relative h-full overflow-hidden bg-scene">
       <h2 className="sr-only">{`${getRoom(room).name} in 3D`}</h2>
-      {live ? (
+      {live && canLive ? (
         <SplatView
           key={room}
           focusDamping={reducedMotion ? 0 : GLIDE_DAMPING}
@@ -176,15 +177,21 @@ function SplitRoom({
       ) : (
         <>
           <Scene />
-          <Button
-            size="sm"
-            variant="secondary"
-            className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 max-panel:h-11"
-            onClick={() => setLive(true)}
-          >
-            <BoxIcon aria-hidden />
-            {`Open live 3D · ${worldOf(room).splat.sizeLabel}`}
-          </Button>
+          {canLive && worldOf(room).splat ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              className="absolute bottom-3 left-1/2 z-20 -translate-x-1/2 max-panel:h-11"
+              onClick={() => setLive(true)}
+            >
+              <BoxIcon aria-hidden />
+              {`Open live 3D · ${worldOf(room).splat!.sizeLabel}`}
+            </Button>
+          ) : (
+            <p className="absolute bottom-3 left-1/2 z-20 max-w-[min(24rem,calc(100%-1.5rem))] -translate-x-1/2 rounded-full bg-black/75 px-3 py-1.5 text-center text-label text-scene-ink">
+              {COPY.generatedNote}
+            </p>
+          )}
         </>
       )}
       <p className="pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-black/75 px-2.5 py-1 text-label font-medium text-scene-ink backdrop-blur-sm">

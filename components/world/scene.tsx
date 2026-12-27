@@ -2,7 +2,8 @@
 
 import * as React from "react"
 import { ImageOffIcon, ScanSearchIcon } from "lucide-react"
-import { COPY, DOORS, LAYOUT, OBJECT_PALETTE, SCENE, isScanned, worldOf, type WorldObject } from "@/lib/data"
+import { COPY, DOORS, LAYOUT, OBJECT_PALETTE, SCENE, hasScene, roomStatus, worldOf, type WorldObject } from "@/lib/data"
+import { getRoom } from "@/lib/parts"
 import { bounds, centroid, containMapping, formatCount, toPointsAttr } from "@/lib/geometry"
 import { cn } from "@/lib/utils"
 import { useElementSize } from "@/hooks/use-element-size"
@@ -163,7 +164,7 @@ export function Scene() {
           aria-label="Segmented objects"
         >
           {doors.map((d) => {
-            const open = isScanned(d.to)
+            const open = hasScene(d.to)
             return (
               <g
                 key={d.to}
@@ -173,7 +174,7 @@ export function Scene() {
                   if (open) navigate({ level: "room", room: d.to, object: null, q: "" })
                 }}
               >
-                <title>{open ? `Go to ${d.label}` : `${d.label} · not scanned yet`}</title>
+                <title>{open ? `Go to ${d.label}` : `${d.label} · ${roomStatus(getRoom(d.to))}`}</title>
                 <polygon
                   points={toPointsAttr(d.polygon!)}
                   fill="white"
@@ -274,9 +275,11 @@ export function Scene() {
               >
                 <span className="size-2 rounded-full" style={{ backgroundColor: color }} />
                 <span className={cn(compact && "max-panel:hidden")}>{o.name}</span>
-                <span className={cn("tabular-nums text-scene-ink/60", compact && "max-panel:hidden")}>
-                  {formatCount(o.splats ?? 0)}
-                </span>
+                {o.splats !== null && (
+                  <span className={cn("tabular-nums text-scene-ink/60", compact && "max-panel:hidden")}>
+                    {formatCount(o.splats)}
+                  </span>
+                )}
               </button>
             )
           })}
@@ -288,7 +291,7 @@ export function Scene() {
             const [cx] = centroid(d.polygon!)
             const x = (cx * map.k + map.offsetX) * transform.s + transform.tx
             const y = (bounds(d.polygon!).y * map.k + map.offsetY) * transform.s + transform.ty
-            const open = isScanned(d.to)
+            const open = hasScene(d.to)
             return (
               <button
                 key={d.to}
@@ -298,7 +301,7 @@ export function Scene() {
                 className="pointer-events-auto absolute flex -translate-x-1/2 -translate-y-full items-center gap-1 whitespace-nowrap rounded-full bg-white/90 px-2 py-0.5 text-label font-medium text-black shadow-sm disabled:bg-black/60 disabled:text-scene-ink/70"
                 style={{ left: x, top: y - 6 }}
               >
-                {open ? `→ ${d.label}` : `${d.label} · not scanned`}
+                {open ? `→ ${d.label}` : `${d.label} · ${roomStatus(getRoom(d.to))}`}
               </button>
             )
           })}

@@ -1,7 +1,8 @@
 "use client"
 
 import * as React from "react"
-import { DOORS, PLAN_CALIBRATION, ROOMS, STORAGE_KEYS, VIEWPOINTS, isScanned, worldOf, type RoomId, type WorldObject } from "@/lib/data"
+import { COPY, DOORS, PLAN_CALIBRATION, ROOMS, STORAGE_KEYS, VIEWPOINTS, hasScene, isScanned, roomStatus, worldOf, type RoomId, type WorldObject } from "@/lib/data"
+import { getRoom } from "@/lib/parts"
 import {
   clampSectionMetres,
   closedSection,
@@ -153,7 +154,8 @@ function DoorButtons({ room, live }: { room: RoomId; live: boolean }) {
       className="absolute right-3 above-pill z-20 flex max-w-[60%] flex-wrap justify-end gap-1.5"
     >
       {doors.map((d) => {
-        const open = isScanned(d.to)
+        const open = hasScene(d.to)
+        const status = roomStatus(getRoom(d.to))
         return (
           <button
             key={d.to}
@@ -163,7 +165,7 @@ function DoorButtons({ room, live }: { room: RoomId; live: boolean }) {
             onClick={() => navigate({ level: "room", room: d.to, object: null, q: "" })}
             className="rounded-full bg-black/75 px-3 py-1.5 text-label font-medium text-scene-ink shadow-lg backdrop-blur-sm hover:bg-black/90 disabled:opacity-50"
           >
-            {open ? `→ ${d.label}` : `${d.label} · not scanned`}
+            {open ? `→ ${d.label}` : `${d.label} · ${status}`}
           </button>
         )
       })}
@@ -198,7 +200,8 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
   const linkCut = route.cut ?? null
   const cutOn = (parseCut(linkCut)?.metres ?? 0) > 0
   // A pasted view opens in Live 3D. An older link has only the camera, so it still does.
-  const openLive = sharedPose != null || linkMove === "walk" || cutOn
+  const canLive = isScanned(route.room)
+  const openLive = canLive && (sharedPose != null || linkMove === "walk" || cutOn)
   const liveKey = openLive ? `${route.cam ?? ""}|${linkMove ?? ""}|${linkCut ?? ""}` : ""
   const [mode, setMode] = React.useState<ViewMode>(openLive ? "live" : "still")
   const [seenLiveKey, setSeenLiveKey] = React.useState(liveKey)
@@ -416,15 +419,17 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           q={route.q}
           mode={mode}
           onMode={(next) => {
+            if (next === "live" && !canLive) return
             setMode(next)
             if (next !== "live") setMeasuring(false)
           }}
+          liveDisabledReason={canLive ? null : COPY.liveGenerated}
           locomotion={locomotion}
           onLocomotion={setLocomotion}
-          walkDisabledReason={mode !== "live" ? "Switch to Live 3D to walk" : null}
+          walkDisabledReason={!canLive ? COPY.liveGenerated : mode !== "live" ? "Switch to Live 3D to walk" : null}
           measuring={measuring}
           onMeasuring={setMeasuring}
-          measureDisabledReason={mode !== "live" ? "Switch to Live 3D to measure" : null}
+          measureDisabledReason={!canLive ? COPY.liveGenerated : mode !== "live" ? "Switch to Live 3D to measure" : null}
           onReset={() => (mode === "live" ? splatRef.current?.reset() : frame(null))}
           quality={quality}
           onQuality={setQuality}
@@ -439,7 +444,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           find={find}
           onNotify={notify}
           copyDisabledReason={
-            mode !== "live" ? "Switch to Live 3D to copy this view" : !liveReady ? "The 3D world is still loading" : null
+            !canLive ? COPY.liveGenerated : mode !== "live" ? "Switch to Live 3D to copy this view" : !liveReady ? "The 3D world is still loading" : null
           }
           onCopyView={copyView}
           hintBlocked={toast !== null}
@@ -455,7 +460,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           sectionFocus={section.focus}
           onSectionOpen={toggleSection}
         />
-        {mode === "live" ? (
+        {mode === "live" && canLive ? (
           <SplatView
             key={route.room}
             ref={splatRef}

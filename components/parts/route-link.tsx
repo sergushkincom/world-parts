@@ -7,7 +7,7 @@ import { formatRoute, navigate, type Route } from "@/hooks/use-hash-route"
 
 /**
  * In world → the room, with the bin's equipment (the cabinet) framed.
- * Inventory only → the plan with that room pinned and the "not scanned" note.
+ * Inventory only → the plan with that room pinned and the note for a room with no scene.
  */
 export function locationRoute(part: Part, location: StoredLocation): Route {
   const room = locationRoom(location)

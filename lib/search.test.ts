@@ -219,5 +219,15 @@ describe("searchPlant", () => {
     assert.equal(getRoom("workshop").scanned, true)
     assert.equal(getRoom("loading").scanned, false)
     assert.equal(getRoom("office").scanned, false)
+    assert.equal(getRoom("office").generated, true)
+  })
+
+  it("opens the generated office for a part stored there", () => {
+    const labels = searchPlant("label roll", SEED_OBJECTS)
+    assert.deepEqual(
+      labels.groups.map((group) => [group.room.id, group.inWorld]),
+      [["office", true]],
+    )
+    assert.equal(labels.groups[0].hits[0]?.kind, "stored")
   })
 })

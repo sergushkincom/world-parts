@@ -27,6 +27,7 @@ export function RoomChrome({
   q,
   mode,
   onMode,
+  liveDisabledReason,
   locomotion,
   onLocomotion,
   walkDisabledReason,
@@ -62,6 +63,8 @@ export function RoomChrome({
   q: string
   mode: ViewMode
   onMode: (mode: ViewMode) => void
+  /** Why Live 3D is greyed out, or null when this room has a splat. */
+  liveDisabledReason: string | null
   locomotion: LocomotionMode
   onLocomotion: (locomotion: LocomotionMode) => void
   /** Why Walk is greyed out, or null when the live world can be walked. */
@@ -213,6 +216,7 @@ export function RoomChrome({
       <ViewPill
         mode={mode}
         onMode={onMode}
+        liveDisabledReason={liveDisabledReason}
         locomotion={locomotion}
         onLocomotion={onLocomotion}
         walkDisabledReason={walkDisabledReason}
@@ -222,7 +226,7 @@ export function RoomChrome({
         sectionOpen={mode === "live" && sectionOpen}
         onSectionOpen={onSectionOpen}
         sectionControls={sectionId}
-        sectionDisabledReason={mode !== "live" ? "Switch to Live 3D to cut the scan" : null}
+        sectionDisabledReason={liveDisabledReason ?? (mode !== "live" ? "Switch to Live 3D to cut the scan" : null)}
         onReset={onReset}
         quality={quality}
         onQuality={onQuality}
