@@ -1,4 +1,5 @@
 import type { CameraPose } from "@/lib/data"
+import type { MeasurePoint } from "@/lib/measure"
 import type { SectionAxis, SectionCutState } from "@/lib/section"
 import type { LocomotionMode } from "@/lib/walk"
 
@@ -65,4 +66,31 @@ export function parseCut(raw: string | null | undefined): SectionCutState | null
   const metres = Number(parts[1]?.trim())
   if (!Number.isFinite(metres) || metres < 0 || metres > LIMIT) return null
   return { axis: axis as SectionAxis, metres: Math.round(metres * 100) / 100 }
+}
+
+/** A finished tape: two points, each `x,y,z`. */
+export type MeasureTape = readonly [MeasurePoint, MeasurePoint]
+
+function pointOf(x: number, y: number, z: number): MeasurePoint {
+  return { x, y, z }
+}
+
+/** `ax,ay,az,bx,by,bz`, two decimals. The two ends of the tape, in world units. */
+export function formatMeasure(tape: MeasureTape): string {
+  const [a, b] = tape
+  return [a.x, a.y, a.z, b.x, b.y, b.z].map(round2).join(",")
+}
+
+/**
+ * The `measure` query value, or null when it is missing or not a tape.
+ * Six finite numbers, inside the room's neighbourhood. A missing value is an older link.
+ */
+export function parseMeasure(raw: string | null | undefined): MeasureTape | null {
+  if (!raw) return null
+  const parts = raw.split(",")
+  if (parts.length !== 6) return null
+  const nums = parts.map((part) => Number(part.trim()))
+  if (nums.some((n) => !Number.isFinite(n) || Math.abs(n) > LIMIT)) return null
+  const [ax, ay, az, bx, by, bz] = nums as [number, number, number, number, number, number]
+  return [pointOf(ax, ay, az), pointOf(bx, by, bz)]
 }
