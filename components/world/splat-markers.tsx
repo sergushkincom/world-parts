@@ -202,6 +202,7 @@ export const SplatMarkers = React.forwardRef<MarkersHandle, MarkersProps>(functi
           <span
             key={o.id}
             ref={bind(o.id, "dot")}
+            data-object={o.id}
             aria-hidden
             hidden={dotOnly}
             onPointerEnter={() => hover(o.id)}

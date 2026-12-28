@@ -15,6 +15,7 @@ Shipped on `main` and on the live site:
 - Parts list, plant plan, four scanned rooms (workshop, storeroom, production hall, corridor), one generated office, and a loading bay that is not scanned yet.
 - Search by name or part number. A hit in a scanned room, or in the generated office, opens that object with its card. A hit in the loading bay stays on the plan.
 - Split view: the parts table and the room side by side, selection in the URL (`?view=split&part=`). A wide screen (900px and up) opens here, on the still frame, and **Open live 3D** loads the scan. A phone opens the list. `?view=list` is the list on any screen.
+- **Split connector.** In Split view, a thin line runs from the selected row, across the divider, to the highlighted object in the scan. It waits until the camera has arrived, then draws itself. Another row moves the finished line. A room with no scan draws nothing. Reduced motion shows the full line at once. Under 900 px the panes stack, and the line stays off.
 - Live 3D on PlayCanvas (SOG). Still frame is the default and the fallback. Orbit and Walk. An idle tour when nothing is framed. Measure draws a tape between two points. In Walk, a floor path runs to the selected part.
 - While Live 3D loads, a blueprint of the room draws with the download, then the scan fades over it. Reduced motion is a short fade over the finished outline.
 - Object callouts in Live 3D. The still frame keeps the pill labels.
@@ -82,6 +83,7 @@ Code: `lib/view-cube.ts` is the face pose and the CSS matrix. `components/world/
 - The find-a-part Playwright spec does not open Live 3D. Headless Chromium has no WebGL, so the camera flight is covered by the `cam` unit tests, Walk or Orbit and the cut by `lib/view-link.test.ts`, and focus mode's way back by `lib/focus-mode.test.ts`, not by that spec.
 - The room map places a workshop object from its measured pose. Other rooms sketch the still-frame mask into the walls until Live 3D has lifted a centre, and that centre then replaces the sketch. The sketch keeps left and near. It is not a measured plan.
 - The split view does not show the room map. Clicking a shape, and Enter, are covered on the still frame by `e2e/room-map.spec.ts`. The flight itself is the focus-mode camera.
+- The split connector on Live 3D follows the object callout. Headless Chromium has no WebGL, so `e2e/split-connector.spec.ts` covers the still frame, and `lib/split-connector.test.ts` covers the path, the draw, and a room with no scan.
 - The section cut's Y extent is a band around the scan camera, not a measured floor and ceiling. Headless Chromium has no WebGL, so the plane is covered by `lib/section.test.ts`, not by the find-a-part spec.
 - The view cube is Live 3D only. Headless Chromium has no WebGL, so face poses and the home matrix are covered by `lib/view-cube.test.ts`, not by the find-a-part spec.
 - The office is a generated still. Object outlines are hand-placed on that still, the same way as the other rooms. There is no splat, so Live 3D, Measure, Section, Focus and the view cube stay off there. The office plan calibration uses the Infinigen room size, not a measured scan.
@@ -100,6 +102,8 @@ Open `/?room=workshop`, switch to Live 3D, move the camera, choose Walk or Orbit
 The room map is the bottom-left corner. Click a shape, or focus it and press Enter. On the still frame the picture moves to that object. In Live 3D the camera flies, and the dot follows as you look around. Hide collapses the map.
 
 The view cube is the top-right corner of Live 3D. It turns with the camera. Click a face to look from that side. Reset under the cube returns the home view.
+
+Open `/?view=split&part=SEL-25`. After the still frame settles on the cabinet, a thin line draws from that row to the cabinet. Choose another row and the line moves.
 
 On the plan, **Scan rooms** shows the rooms, the parts and a rough time before it starts. Cancel keeps the parts already found. The office and the loading bay stay disabled.
 

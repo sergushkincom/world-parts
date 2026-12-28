@@ -12,11 +12,27 @@ const clamp = (n: number) => Math.min(MAX, Math.max(MIN, n))
  * List left, 3D right, with a draggable divider (pointer, or ←/→ when focused; Home resets).
  * Under the panel breakpoint (900px) the two stack, 3D on top, and the divider goes away.
  */
-export function SplitPane({ list, stage }: { list: React.ReactNode; stage: React.ReactNode }) {
+export function SplitPane({
+  list,
+  stage,
+  overlay,
+  paneRef,
+}: {
+  list: React.ReactNode
+  stage: React.ReactNode
+  overlay?: React.ReactNode
+  paneRef?: React.Ref<HTMLDivElement>
+}) {
   const [listShare, setListShare] = React.useState(50)
   const [dragging, setDragging] = React.useState(false)
   const rootRef = React.useRef<HTMLDivElement>(null)
   const listId = React.useId()
+
+  const setRoot = (el: HTMLDivElement | null) => {
+    rootRef.current = el
+    if (typeof paneRef === "function") paneRef(el)
+    else if (paneRef) paneRef.current = el
+  }
 
   const moveTo = (clientX: number) => {
     const box = rootRef.current?.getBoundingClientRect()
@@ -25,11 +41,14 @@ export function SplitPane({ list, stage }: { list: React.ReactNode; stage: React
 
   return (
     <div
-      ref={rootRef}
-      className={cn("flex min-h-0 flex-1 flex-col panel:flex-row", dragging && "cursor-col-resize select-none")}
+      ref={setRoot}
+      className={cn("relative flex min-h-0 flex-1 flex-col panel:flex-row", dragging && "cursor-col-resize select-none")}
       style={{ "--list-share": `${listShare}%` } as React.CSSProperties}
     >
-      <main id={listId} className="min-h-0 min-w-0 flex-1 md:px-3 panel:flex-none panel:basis-(--list-share)">
+      <main
+        id={listId}
+        className="min-h-0 min-w-0 flex-1 md:px-3 panel:flex-none panel:basis-(--list-share)"
+      >
         {list}
       </main>
 
@@ -73,10 +92,12 @@ export function SplitPane({ list, stage }: { list: React.ReactNode; stage: React
 
       <section
         aria-label="Selected part in its room"
+        data-split-stage=""
         className="order-first h-[42dvh] shrink-0 border-b panel:order-none panel:h-auto panel:min-w-0 panel:flex-1 panel:border-b-0"
       >
         {stage}
       </section>
+      {overlay}
     </div>
   )
 }

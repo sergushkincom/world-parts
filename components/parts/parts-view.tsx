@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { PackageSearchIcon, SearchIcon, TriangleAlertIcon, XIcon } from "lucide-react"
-import { COPY, PARTS, PARTS_SUMMARY, ROOMS, type Part, type RoomId } from "@/lib/data"
+import { COPY, PARTS, PARTS_SUMMARY, ROOMS, hasScene, type Part, type RoomId } from "@/lib/data"
 import { validateParts } from "@/lib/parts"
 import { getPart } from "@/lib/parts"
 import {
@@ -19,6 +19,7 @@ import { navigate, type Route } from "@/hooks/use-hash-route"
 import { useMediaQuery } from "@/hooks/use-media-query"
 import { PartDrawer } from "@/components/parts/part-drawer"
 import { PartsTable, focusRow } from "@/components/parts/parts-table"
+import { SplitConnector } from "@/components/parts/split-connector"
 import { SplitPane } from "@/components/parts/split-pane"
 import { SplitStage, type StageFocus } from "@/components/parts/split-stage"
 import { ViewSwitch } from "@/components/parts/view-switch"
@@ -48,6 +49,10 @@ export function PartsView({ q, part, split = false }: { q: string; part: string 
   // until the next selection from the list.
   const [stageFocus, setStageFocus] = React.useState<StageFocus | null>(null)
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
+  const splitPaneRef = React.useRef<HTMLDivElement>(null)
+  const selected = getPart(part) ?? null
+  const splitPlace = stageFocus ?? (selected ? partPlace(selected) : null)
+  const splitHasScan = Boolean(splitPlace && hasScene(splitPlace.room))
   const route = React.useCallback(
     (next: { q?: string; part: string | null }): Route => ({ level: split ? "split" : "parts", q: next.q ?? q, part: next.part }),
     [split, q],
@@ -273,19 +278,21 @@ export function PartsView({ q, part, split = false }: { q: string; part: string 
 
       {split ? (
         <SplitPane
+          paneRef={splitPaneRef}
           list={
-            <div ref={rowsRef} className="h-full overflow-auto">
+            <div ref={rowsRef} data-split-list="" className="h-full overflow-auto">
               {list}
             </div>
           }
           stage={
             <SplitStage
-              part={getPart(part) ?? null}
+              part={selected}
               focus={stageFocus}
               previewPart={getPart(previewPart) ?? null}
               onPickPart={pickFromWorld}
             />
           }
+          overlay={<SplitConnector paneRef={splitPaneRef} part={part} hasScan={splitHasScan} />}
         />
       ) : (
         <main
