@@ -254,6 +254,7 @@ export function Scene() {
               <button
                 key={o.id}
                 type="button"
+                data-object={o.id}
                 tabIndex={-1}
                 onPointerEnter={() => hover(o.id)}
                 onPointerLeave={() => hover(null)}

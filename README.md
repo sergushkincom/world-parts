@@ -60,6 +60,7 @@ A wide screen opens here, with the still frame of the workshop. **Open live 3D**
 - **Table → 3D.** Click a row or press `Enter`. The camera flies to the equipment that holds the part (~600 ms, ease-out) and tints it; a part in another scanned room loads that room first. `↑/↓` move through rows and fly along. `Esc` clears the selection. With reduced motion the camera jumps.
 - **3D → table.** Click a label in 3D and the row of a part kept or fitted there is selected and scrolled into view. The camera stays on what you clicked, even when that part's spare is elsewhere. Equipment with no parts on record says so.
 - **Hover.** Pointing at a row tints its equipment in 3D; the camera doesn't move.
+- **Connector.** Once the camera has arrived, a thin line draws from the selected row, across the divider, to the highlighted object. Another row moves that line. A room with no scan draws nothing. Reduced motion shows the full line at once. Under 900 px the panes stack, and the line stays off.
 - **No scan yet.** A part in a room without a capture still selects; the right side shows the floor plan with that room marked and "No 3D scan for this room yet".
 - **Layout.** Drag the divider (or focus it and use `←/→`, `Home` resets). Under 900 px the two stack, 3D on top.
 
