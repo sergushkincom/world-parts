@@ -116,16 +116,16 @@ function CompactCells({ part }: { part: Part }) {
   const place = partPlace(part)
   return (
     <>
-      <td className="border-b px-3 py-1.5 align-top">{part.name}</td>
-      <td className="border-b px-3 py-1.5 align-top font-mono text-label whitespace-nowrap">{part.partNo}</td>
-      <td className="border-b px-3 py-1.5 align-top whitespace-nowrap">{place ? getRoom(place.room).name : "—"}</td>
-      <td className="border-b px-3 py-1.5 align-top whitespace-nowrap text-muted-foreground">
+      <td className="border-b px-2 first:pl-3 last:pr-3 py-1.5 align-top">{part.name}</td>
+      <td className="border-b px-2 first:pl-3 last:pr-3 py-1.5 align-top font-mono text-label whitespace-nowrap">{part.partNo}</td>
+      <td className="border-b px-2 first:pl-3 last:pr-3 py-1.5 align-top whitespace-nowrap">{place ? getRoom(place.room).name : "—"}</td>
+      <td className="border-b px-2 first:pl-3 last:pr-3 py-1.5 align-top whitespace-nowrap text-muted-foreground">
         {place?.label ?? "—"}
         {part.storedIn.length > 1 && <span className="whitespace-nowrap">{` +${part.storedIn.length - 1}`}</span>}
       </td>
-      <td className="border-b px-3 py-1.5 text-right align-top tabular-nums">{part.stock}</td>
-      <td className="border-b px-3 py-1.5 align-top">
-        <PartStatusChips part={part} className="flex-nowrap" />
+      <td className="border-b px-2 first:pl-3 last:pr-3 py-1.5 text-right align-top tabular-nums">{part.stock}</td>
+      <td className="border-b px-2 first:pl-3 last:pr-3 py-1.5 align-top">
+        <PartStatusChips part={part} />
       </td>
     </>
   )
@@ -169,7 +169,7 @@ export function PartsTable({
               const Icon = !active ? ArrowUpDownIcon : sort.dir === "asc" ? ArrowUpIcon : ArrowDownIcon
               if (!c.sort) {
                 return (
-                  <th key={c.id} scope="col" className={cn("border-b px-3 py-2 text-left text-label font-medium text-muted-foreground", c.className)}>
+                  <th key={c.id} scope="col" className={cn("border-b px-3 py-2 text-left text-label font-medium text-muted-foreground", compact && "px-2 first:pl-3 last:pr-3", c.className)}>
                     {c.label}
                   </th>
                 )
@@ -180,7 +180,7 @@ export function PartsTable({
                   key={c.id}
                   scope="col"
                   aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
-                  className={cn("border-b px-3 py-2 text-left text-label font-medium whitespace-nowrap text-muted-foreground", c.className)}
+                  className={cn("border-b px-3 py-2 text-left text-label font-medium whitespace-nowrap text-muted-foreground", compact && "px-2 first:pl-3 last:pr-3", c.className)}
                 >
                   <button
                     type="button"

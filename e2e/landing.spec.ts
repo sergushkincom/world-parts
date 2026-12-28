@@ -21,6 +21,22 @@ test("a wide screen opens on the list next to the room, without the 3D download"
   await expect(room).toBeHidden()
 })
 
+for (const width of [1280, 1360, 1440]) {
+  test(`the list next to the room shows every column at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto("/")
+    const table = page.getByRole("table")
+    await expect(table).toBeVisible()
+    // How far the table runs past the box that scrolls it.
+    const cut = await table.evaluate((el) => {
+      let box = el.parentElement!
+      while (box.parentElement && getComputedStyle(box).overflowX === "visible") box = box.parentElement
+      return el.getBoundingClientRect().right - box.getBoundingClientRect().right
+    })
+    expect(cut).toBeLessThanOrEqual(0)
+  })
+}
+
 test("a link that names a part still opens the list with its card", async ({ page }) => {
   await page.goto("/?part=SEL-25")
   await expect(page.getByRole("radio", { name: "List" })).toBeChecked()

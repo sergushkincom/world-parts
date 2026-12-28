@@ -14,7 +14,7 @@ Shipped on `main` and on the live site:
 
 - Parts list, plant plan, four scanned rooms (workshop, storeroom, production hall, corridor), one generated office, and a loading bay that is not scanned yet.
 - Search by name or part number. A hit in a scanned room, or in the generated office, opens that object with its card. A hit in the loading bay stays on the plan.
-- Split view: the parts table and the room side by side, selection in the URL (`?view=split&part=`). A wide screen (900px and up) opens here, on the still frame, and **Open live 3D** loads the scan. A phone opens the list. `?view=list` is the list on any screen.
+- Split view: the parts table and the room side by side, selection in the URL (`?view=split&part=`). A wide screen (900px and up) opens here, on the still frame, and **Open live 3D** loads the scan. A phone opens the list. `?view=list` is the list on any screen. From 1280px the table next to the room shows every column. Status labels wrap when there is no room.
 - Live 3D on PlayCanvas (SOG). Still frame is the default and the fallback. Orbit and Walk. An idle tour when nothing is framed. Measure draws a tape between two points. In Walk, a floor path runs to the selected part.
 - While Live 3D loads, a blueprint of the room draws with the download, then the scan fades over it. Reduced motion is a short fade over the finished outline.
 - Object callouts in Live 3D. The still frame keeps the pill labels.
