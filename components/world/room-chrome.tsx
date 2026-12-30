@@ -49,6 +49,8 @@ export function RoomChrome({
   onNotify,
   copyDisabledReason,
   onCopyView,
+  snapshotDisabledReason,
+  onSnapshot,
   hintBlocked,
   onResetOrbit,
   showTourHint,
@@ -91,6 +93,10 @@ export function RoomChrome({
   copyDisabledReason: string | null
   /** Copies a link to the camera and the selected object. Resolves false when the copy fails. */
   onCopyView: () => Promise<boolean>
+  /** Why Snapshot is greyed out, or null when Live 3D can save the scan. */
+  snapshotDisabledReason: string | null
+  /** Saves the current camera as a PNG. Resolves false when the canvas cannot be read. */
+  onSnapshot: () => Promise<boolean>
   /** Link-copied toast is using the chip slot. */
   hintBlocked: boolean
   onResetOrbit: () => void
@@ -233,6 +239,8 @@ export function RoomChrome({
         onNotify={onNotify}
         copyDisabledReason={copyDisabledReason}
         onCopyView={onCopyView}
+        snapshotDisabledReason={snapshotDisabledReason}
+        onSnapshot={onSnapshot}
         onOpenShortcuts={() => setShortcutsOpen(true)}
       />
       <ShortcutsPanel open={shortcutsOpen} onOpenChange={setShortcutsOpen} onResetOrbit={onResetOrbit} />

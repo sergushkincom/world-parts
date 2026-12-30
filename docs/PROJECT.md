@@ -20,6 +20,7 @@ Shipped on `main` and on the live site:
 - Object callouts in Live 3D. The still frame keeps the pill labels.
 - State in the URL (`room`, `object`, `part`, `q`, `view`, `pin`) so a link opens the same place.
 - **Copy view.** In Live 3D, the view pill has a link button. It copies a URL with the current camera, Walk or Orbit, the section cut, and the selected object. Opening that link switches to Live 3D, restores that mode and the cut, and eases the camera into that view. The button shows **Copied** for a moment. On the still frame the button is greyed and says why. Reduced motion jumps instead of easing. A link from before `move` and `cut` still opens the camera in Orbit with the scan whole.
+- **Snapshot.** In Live 3D, **Snapshot** in the view pill saves the current camera of the scan as a PNG. The image carries a small caption: the selected object, when one is open, framed, or the only selected row, and `world-parts.sergushkin.dev`. The view flashes once to confirm. Reduced motion skips the flash. The button shows **Saved** for a moment. On the still frame the button is greyed and says why. The live canvas is read on the frame that just drew, so the loop does not keep `preserveDrawingBuffer` on.
 - **Section cut.** In Live 3D, the **Section** button in the view pill, or `C`, opens the Section bar above the view controls. It starts closed, so Live 3D opens as before. X, Y and Z choose the axis. The slider moves a plane through the room and hides the scan it has passed, so equipment beyond the cut shows through. Splats on the plane take a pale edge. Reset clears the cut at once. Closing Section, with the button, `C` or Esc from inside the bar, puts the scan back whole. The slider, the axis and Reset take the keyboard, and the slider takes a touch drag. The still frame has no cut. Copy view stores the cut, and opening a link with a cut opens the bar and puts the plane back.
 - **Batch scan.** On the plan, and in the room panel, Scan rooms walks the rooms that have a capture. Before it starts, the card shows the rooms, the parts, and a rough time for the selected server. While it runs, each room shows its progress and the parts found so far. Cancel stops the pass and keeps what was already found. The office is generated, and the loading bay has no capture, so they stay out. The preview is quicker than the time on the card. Reduced motion skips the bar's slide and the plan's pulse.
 - **Generated office.** I built one small office with Infinigen 2.0.0a5 on the CPU: an unfurnished room, two desk setups, and wall storage. Cycles rendered a still. The plan marks the office `generated`, not `scanned`. Search can open it. Live 3D stays off: there is no splat. A full-room GLB export stalled on Infinigen's helper meshes, so I did not commit a mesh. The loading bay is still inventory only.
@@ -84,7 +85,8 @@ Code: `lib/view-cube.ts` is the face pose and the CSS matrix. `components/world/
 - The split view does not show the room map. Clicking a shape, and Enter, are covered on the still frame by `e2e/room-map.spec.ts`. The flight itself is the focus-mode camera.
 - The section cut's Y extent is a band around the scan camera, not a measured floor and ceiling. Headless Chromium has no WebGL, so the plane is covered by `lib/section.test.ts`, not by the find-a-part spec.
 - The view cube is Live 3D only. Headless Chromium has no WebGL, so face poses and the home matrix are covered by `lib/view-cube.test.ts`, not by the find-a-part spec.
-- The office is a generated still. Object outlines are hand-placed on that still, the same way as the other rooms. There is no splat, so Live 3D, Measure, Section, Focus and the view cube stay off there. The office plan calibration uses the Infinigen room size, not a measured scan.
+- Snapshot is Live 3D only. Headless Chromium has no WebGL, so the caption, the file name and which object is named are covered by `lib/snapshot.test.ts`, and the still-frame greyed button by `e2e/snapshot.spec.ts`, not by the find-a-part spec. The split view does not show Snapshot.
+- The office is a generated still. Object outlines are hand-placed on that still, the same way as the other rooms. There is no splat, so Live 3D, Measure, Section, Focus, the view cube and Snapshot stay off there. The office plan calibration uses the Infinigen room size, not a measured scan.
 
 Deliberately absent, as the README records: real segmentation, true 3D masks, search beyond the demo records, procurement, auth, and persistence beyond this browser.
 
@@ -100,6 +102,8 @@ Open `/?room=workshop`, switch to Live 3D, move the camera, choose Walk or Orbit
 The room map is the bottom-left corner. Click a shape, or focus it and press Enter. On the still frame the picture moves to that object. In Live 3D the camera flies, and the dot follows as you look around. Hide collapses the map.
 
 The view cube is the top-right corner of Live 3D. It turns with the camera. Click a face to look from that side. Reset under the cube returns the home view.
+
+**Snapshot** in the view pill saves the current camera as a PNG, with the selected object and `world-parts.sergushkin.dev` on the image. The view flashes once.
 
 On the plan, **Scan rooms** shows the rooms, the parts and a rough time before it starts. Cancel keeps the parts already found. The office and the loading bay stay disabled.
 

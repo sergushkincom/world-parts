@@ -172,6 +172,11 @@ export type SplatCanvasHandle = {
   /** Stop an in-flight `flyTo` and leave the camera where it is. */
   hold: () => void
   getPose: () => CameraPose | null
+  /**
+   * Copy the next drawn frame into a 2D canvas. Reads on postrender, so the
+   * live context can leave preserveDrawingBuffer off.
+   */
+  captureFrame: () => Promise<HTMLCanvasElement | null>
 }
 
 type Props = {
@@ -272,6 +277,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
   boundsRef.current = bounds
   const rigRef = React.useRef<WalkRig | null>(null)
   const pickApi = React.useRef<ReturnType<typeof createSurfacePicker> | null>(null)
+  const captureWaiters = React.useRef<Array<(frame: HTMLCanvasElement | null) => void>>([])
   const measurePickRef = React.useRef(onMeasurePick)
   measurePickRef.current = onMeasurePick
   const sectionCutRef = React.useRef(sectionCut)
@@ -339,6 +345,27 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
           : [r(p.x + f.x * 1.5), r(p.y + f.y * 1.5), r(p.z + f.z * 1.5)],
       }
     },
+    captureFrame: () =>
+      new Promise((resolve) => {
+        const canvas = canvasRef.current
+        const app = appRef.current
+        if (!canvas || !app || canvas.width < 1 || canvas.height < 1) {
+          resolve(null)
+          return
+        }
+        let settled = false
+        const finish = (frame: HTMLCanvasElement | null) => {
+          if (settled) return
+          settled = true
+          window.clearTimeout(timer)
+          resolve(frame)
+        }
+        const timer = window.setTimeout(() => {
+          captureWaiters.current = captureWaiters.current.filter((waiter) => waiter !== finish)
+          finish(null)
+        }, 8_000)
+        captureWaiters.current.push(finish)
+      }),
   }))
 
   React.useEffect(() => {
@@ -589,6 +616,28 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       fn(project, view, orient)
     }
     app.on("postrender", onUpdate)
+    // Copy while the drawing buffer is still this frame. A later read can be blank
+    // when preserveDrawingBuffer is off, which is the default and stays off.
+    const onCapture = () => {
+      const waiters = captureWaiters.current
+      if (!waiters.length) return
+      captureWaiters.current = []
+      let frame: HTMLCanvasElement | null = null
+      try {
+        const copy = document.createElement("canvas")
+        copy.width = canvas.width
+        copy.height = canvas.height
+        const ctx = copy.getContext("2d", { alpha: false })
+        if (ctx) {
+          ctx.drawImage(canvas, 0, 0)
+          frame = copy
+        }
+      } catch {
+        frame = null
+      }
+      for (const resolve of waiters) resolve(frame)
+    }
+    app.on("postrender", onCapture)
     if (process.env.NODE_ENV === "development") (window as unknown as { __pcApp?: Application }).__pcApp = app
 
     const firstDrag = () => {
@@ -616,7 +665,11 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
       canvas.removeEventListener("pointerdown", firstDrag)
       window.removeEventListener("keydown", onKey)
       app.off("postrender", onUpdate)
+      app.off("postrender", onCapture)
       app.off("prerender", onSection)
+      const leftover = captureWaiters.current
+      captureWaiters.current = []
+      for (const resolve of leftover) resolve(null)
       observer.disconnect()
       rig.destroy()
       rigRef.current = null

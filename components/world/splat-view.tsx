@@ -25,6 +25,7 @@ import { ViewCube, type ViewCubeHandle } from "@/components/world/view-cube"
 import { facePose, type ViewCubeFace } from "@/lib/view-cube"
 import { applyMeasureClick, type MeasureIssue, type MeasurePoint } from "@/lib/measure"
 import { OUTLINE_REVEAL_HOLD_MS, OUTLINE_REVEAL_MS, OUTLINE_REVEAL_REDUCED_MS } from "@/lib/room-outline"
+import { SNAPSHOT_FLASH_MS } from "@/lib/snapshot"
 import type { SurfacePick } from "@/components/world/splat-pick"
 
 // WebGL can't run on the server: load the engine only in the browser, and only when Live 3D is on.
@@ -87,6 +88,10 @@ export type SplatViewHandle = {
   getPose: () => CameraPose | null
   /** True once a framed object has a camera to return to. */
   inFocus: () => boolean
+  /** Next drawn frame of the scan, copied off the WebGL canvas. */
+  captureFrame: () => Promise<HTMLCanvasElement | null>
+  /** Short confirmation flash. Reduced motion skips it. */
+  flash: () => void
 }
 
 type SplatViewProps = {
@@ -165,11 +170,21 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     sessionRef.current = session
     setFocusing((on) => (on === (session != null) ? on : session != null))
   }, [])
+  const [flashing, setFlashing] = React.useState(false)
+  const flashTimer = React.useRef(0)
+  React.useEffect(() => () => window.clearTimeout(flashTimer.current), [])
   React.useImperativeHandle(handle, () => ({
     flyTo: (pose) => ref.current?.flyTo(pose),
     reset: () => ref.current?.reset(),
     getPose: () => ref.current?.getPose() ?? null,
     inFocus: () => sessionRef.current != null,
+    captureFrame: () => ref.current?.captureFrame() ?? Promise.resolve(null),
+    flash: () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+      window.clearTimeout(flashTimer.current)
+      setFlashing(true)
+      flashTimer.current = window.setTimeout(() => setFlashing(false), SNAPSHOT_FLASH_MS)
+    },
   }))
   const markersRef = React.useRef<MarkersHandle>(null)
   const measureRef = React.useRef<MeasureOverlayHandle>(null)
@@ -497,6 +512,14 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
         <FocusBack
           name={state.objects.find((o) => o.id === state.framedId)?.name ?? "this object"}
           onBack={() => onLeaveFocus?.()}
+        />
+      )}
+
+      {flashing && (
+        <div
+          aria-hidden
+          data-snapshot-flash
+          className="snapshot-flash pointer-events-none absolute inset-0 z-40 bg-white"
         />
       )}
 
