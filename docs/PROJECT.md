@@ -26,6 +26,7 @@ Shipped on `main` and on the live site:
 - **Focus.** In Live 3D, framing an object keeps its splats in full colour and dims and desaturates the rest of the scan. The camera eases to that object. Back, or Esc, eases back to the camera from before the first object of that visit and restores the colour. Reduced motion jumps. The way back is this visit only. The still frame and the split view do not do this.
 - **Room map.** A small top-down map in the bottom-left of the scene draws each object as a shape, and a dot with a view cone for the camera. The cone follows the camera in Live 3D, a few times a second, and stays at the door on the still frame. Click a shape, or focus it and press Enter, and the camera flies to that object the same way Focus does. Arrow keys move between shapes. Hide collapses the map to an icon. Reduced motion jumps. The split view does not show it.
 - **View cube.** In Live 3D, a small cube in the top-right of the scan copies the camera as you look around. Click Front, Back, Left, Right, Top or Bottom and the camera eases to that side. Orbit keeps the look-at point. Walk turns where you stand. **Reset** under the cube, or `R`, returns the home view. Reduced motion jumps. The still frame does not show it. The split view does.
+- **Halftone lens.** In Live 3D, the **Lens** button in the view pill, or `H`, puts a circular loupe on the scan. Inside the circle the same frame prints as a black-and-white halftone of dots on cream paper. The rest of the scan stays as it is. Drag the loupe, or focus it and use the arrow keys. Home puts it back. Esc, the button, or `H` hides it. It starts hidden, so Live 3D opens as before. Reduced motion drops the paper grain. The still frame has no lens. The split view does not show it.
 - Location links in the parts list and the footer links have a tap area of at least 24px. They look the same.
 
 ## Copy view link
@@ -76,15 +77,24 @@ In Live 3D, a small cube sits in the top-right of the scan. Each frame it copies
 
 Code: `lib/view-cube.ts` is the face pose and the CSS matrix. `components/world/view-cube.tsx` draws the cube. `components/world/splat-canvas.tsx` reports the camera axes. `components/world/splat-view.tsx` flies on a face click.
 
+## Halftone lens
+
+Lens is closed until you ask for it: the button in the view pill, next to Section, or `H` in Live 3D. The loupe opens a little left of centre. Drag it, or focus it and nudge with the arrows. Shift moves further. Home returns the start place. The print follows the camera, so orbiting or walking changes the dots. The still frame has no lens. The split view does not show the control. Copy view does not store the lens.
+
+The dots are a halftone-dot pass adapted from Paper Shaders (Apache-2.0). The live canvas copy, the circular clip, and the loupe are written here.
+
+Code: `lib/halftone-lens.ts` is the size and the clamp. `lib/halftone-shader.ts` is the print. `lib/halftone-draw.ts` copies the splat canvas and draws the circle. `components/world/halftone-lens.tsx` is the loupe.
+
 ## Known gaps
 
-- Copy view does not restore a measurement or the idle tour.
+- Copy view does not restore a measurement, the idle tour, or the halftone lens.
 - The find-a-part Playwright spec does not open Live 3D. Headless Chromium has no WebGL, so the camera flight is covered by the `cam` unit tests, Walk or Orbit and the cut by `lib/view-link.test.ts`, and focus mode's way back by `lib/focus-mode.test.ts`, not by that spec.
 - The room map places a workshop object from its measured pose. Other rooms sketch the still-frame mask into the walls until Live 3D has lifted a centre, and that centre then replaces the sketch. The sketch keeps left and near. It is not a measured plan.
 - The split view does not show the room map. Clicking a shape, and Enter, are covered on the still frame by `e2e/room-map.spec.ts`. The flight itself is the focus-mode camera.
 - The section cut's Y extent is a band around the scan camera, not a measured floor and ceiling. Headless Chromium has no WebGL, so the plane is covered by `lib/section.test.ts`, not by the find-a-part spec.
 - The view cube is Live 3D only. Headless Chromium has no WebGL, so face poses and the home matrix are covered by `lib/view-cube.test.ts`, not by the find-a-part spec.
-- The office is a generated still. Object outlines are hand-placed on that still, the same way as the other rooms. There is no splat, so Live 3D, Measure, Section, Focus and the view cube stay off there. The office plan calibration uses the Infinigen room size, not a measured scan.
+- The halftone lens is Live 3D only. Headless Chromium has no WebGL, so the loupe's place is covered by `lib/halftone-lens.test.ts`, and the still frame greying the control by `e2e/halftone-lens.spec.ts`, not by the find-a-part spec.
+- The office is a generated still. Object outlines are hand-placed on that still, the same way as the other rooms. There is no splat, so Live 3D, Measure, Section, Focus, the view cube and the lens stay off there. The office plan calibration uses the Infinigen room size, not a measured scan.
 
 Deliberately absent, as the README records: real segmentation, true 3D masks, search beyond the demo records, procurement, auth, and persistence beyond this browser.
 
@@ -100,6 +110,8 @@ Open `/?room=workshop`, switch to Live 3D, move the camera, choose Walk or Orbit
 The room map is the bottom-left corner. Click a shape, or focus it and press Enter. On the still frame the picture moves to that object. In Live 3D the camera flies, and the dot follows as you look around. Hide collapses the map.
 
 The view cube is the top-right corner of Live 3D. It turns with the camera. Click a face to look from that side. Reset under the cube returns the home view.
+
+Open **Lens** in the view pill, or press `H`. Drag the loupe over the scan. Inside it the frame prints as a halftone. Esc hides it.
 
 On the plan, **Scan rooms** shows the rooms, the parts and a rough time before it starts. Cancel keeps the parts already found. The office and the loading bay stay disabled.
 

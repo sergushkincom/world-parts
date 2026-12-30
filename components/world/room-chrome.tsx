@@ -58,6 +58,8 @@ export function RoomChrome({
   sectionOpen,
   sectionFocus,
   onSectionOpen,
+  lensing,
+  onLensing,
 }: {
   roomId: RoomId
   q: string
@@ -106,6 +108,9 @@ export function RoomChrome({
   /** Move the keyboard into the slider as the bar opens. */
   sectionFocus: boolean
   onSectionOpen: (open: boolean) => void
+  /** The halftone lens is on the live scan. */
+  lensing: boolean
+  onLensing: (lensing: boolean) => void
 }) {
   const sectionId = React.useId()
   const roomName = ROOMS.find((r) => r.id === roomId)?.name ?? "Room"
@@ -227,6 +232,9 @@ export function RoomChrome({
         onSectionOpen={onSectionOpen}
         sectionControls={sectionId}
         sectionDisabledReason={liveDisabledReason ?? (mode !== "live" ? "Switch to Live 3D to cut the scan" : null)}
+        lensing={mode === "live" && lensing}
+        onLensing={onLensing}
+        lensDisabledReason={liveDisabledReason ?? (mode !== "live" ? "Switch to Live 3D to use the lens" : null)}
         onReset={onReset}
         quality={quality}
         onQuality={onQuality}

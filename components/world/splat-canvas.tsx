@@ -732,6 +732,7 @@ export const SplatCanvas = React.forwardRef<SplatCanvasHandle, Props>(function S
     <>
       <canvas
         ref={canvasRef}
+        data-splat-canvas
         data-locomotion={locomotion}
         data-measuring={measuring ? "on" : "off"}
         aria-hidden={revealed ? undefined : true}

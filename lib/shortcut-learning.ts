@@ -28,6 +28,7 @@ export type ShortcutId =
   | "reset"
   | "measure"
   | "section"
+  | "lens"
   | "highlight"
   | "recolor"
   | "isolate"
@@ -75,6 +76,7 @@ export const SHORTCUTS: readonly ShortcutDef[] = [
   { id: "reset", group: "View", action: "Reset view", hint: "Reset", keys: ["R"] },
   { id: "measure", group: "View", action: "Measure on the scan", hint: "Measure", keys: ["M"] },
   { id: "section", group: "View", action: "Open or close the section cut", hint: "Section", keys: ["C"] },
+  { id: "lens", group: "View", action: "Show or hide the halftone lens", hint: "Lens", keys: ["H"] },
   { id: "highlight", group: "View", action: "Highlight", hint: "Highlight", keys: ["1"] },
   { id: "recolor", group: "View", action: "Recolor + dim rest", hint: "Recolor", keys: ["2"] },
   { id: "isolate", group: "View", action: "Isolate", hint: "Isolate", keys: ["3"] },

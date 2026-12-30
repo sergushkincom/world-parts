@@ -22,6 +22,7 @@ import { FloorPath, type FloorPathHandle } from "@/components/world/floor-path"
 import { FocusBack } from "@/components/world/focus-back"
 import { LoadOutline } from "@/components/world/load-outline"
 import { ViewCube, type ViewCubeHandle } from "@/components/world/view-cube"
+import { HalftoneLens, type HalftoneLensHandle } from "@/components/world/halftone-lens"
 import { facePose, type ViewCubeFace } from "@/lib/view-cube"
 import { applyMeasureClick, type MeasureIssue, type MeasurePoint } from "@/lib/measure"
 import { OUTLINE_REVEAL_HOLD_MS, OUTLINE_REVEAL_MS, OUTLINE_REVEAL_REDUCED_MS } from "@/lib/room-outline"
@@ -134,6 +135,11 @@ type SplatViewProps = {
   focusMode?: boolean
   /** Back and Esc. The room drops the framed object and the copied camera. */
   onLeaveFocus?: () => void
+  /**
+   * Live room only. A circular loupe prints the scan as a halftone.
+   * The split view leaves this off.
+   */
+  lens?: boolean
 }
 
 export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(function SplatView(
@@ -155,6 +161,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
     sectionCut,
     focusMode = false,
     onLeaveFocus,
+    lens = false,
   },
   handle,
 ) {
@@ -175,6 +182,12 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
   const measureRef = React.useRef<MeasureOverlayHandle>(null)
   const pathRef = React.useRef<FloorPathHandle>(null)
   const cubeRef = React.useRef<ViewCubeHandle>(null)
+  const lensRef = React.useRef<HalftoneLensHandle>(null)
+  const hostRef = React.useRef<HTMLDivElement>(null)
+  const readSplatCanvas = React.useCallback(
+    () => hostRef.current?.querySelector<HTMLCanvasElement>("[data-splat-canvas]") ?? null,
+    [],
+  )
   const [measurePoints, setMeasurePoints] = React.useState<MeasurePoint[]>([])
   const measurePointsRef = React.useRef(measurePoints)
   measurePointsRef.current = measurePoints
@@ -428,7 +441,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
   const scanSettled = status.kind === "ready" && !holdOutline
 
   return (
-    <div className="absolute inset-0 overflow-hidden bg-scene" data-tour={tour.phase}>
+    <div ref={hostRef} className="absolute inset-0 overflow-hidden bg-scene" data-tour={tour.phase}>
       {showOutline && (
         <LoadOutline
           roomId={state.roomId}
@@ -460,6 +473,7 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
           measureRef.current?.place(project)
           pathRef.current?.place(project, view)
           cubeRef.current?.setOrient(orient)
+          lensRef.current?.paint()
           onCamera?.(view)
         }}
       />
@@ -473,6 +487,8 @@ export const SplatView = React.forwardRef<SplatViewHandle, SplatViewProps>(funct
       )}
 
       {measuring && scanSettled && <MeasureOverlay ref={measureRef} points={measurePoints} issue={measureIssue} />}
+
+      {lens && scanSettled && <HalftoneLens ref={lensRef} source={readSplatCanvas} />}
 
       {scanSettled && (
         <ViewCube
