@@ -62,6 +62,19 @@ function SectionGlyph({ className }: { className?: string }) {
   )
 }
 
+/** Lens glyph: a loupe, with a few print dots inside. */
+function LensGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" aria-hidden className={className}>
+      <circle cx="7" cy="7" r="4.35" stroke="currentColor" strokeWidth="1.25" />
+      <path d="M10.2 10.2 13.4 13.4" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" />
+      <circle cx="5.6" cy="6.1" r="0.7" fill="currentColor" />
+      <circle cx="7.5" cy="6.1" r="0.95" fill="currentColor" />
+      <circle cx="6.5" cy="8.05" r="0.8" fill="currentColor" />
+    </svg>
+  )
+}
+
 const seg =
   "inline-flex h-8 items-center justify-center rounded-full px-2.5 text-xs font-medium text-scene-ink/75 outline-none hover:bg-white/10 hover:text-scene-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:bg-white/15 aria-pressed:text-scene-ink max-panel:h-11 max-panel:min-w-11 max-panel:px-3 max-panel:text-sm"
 
@@ -84,6 +97,9 @@ export function ViewPill({
   onSectionOpen,
   sectionControls,
   sectionDisabledReason,
+  lensing,
+  onLensing,
+  lensDisabledReason,
   onReset,
   copyDisabledReason,
   onCopyView,
@@ -111,6 +127,11 @@ export function ViewPill({
   sectionControls: string
   /** Set when Section cannot run. The text is the accessible explanation. */
   sectionDisabledReason: string | null
+  /** The halftone lens is on the scan. */
+  lensing: boolean
+  onLensing: (lensing: boolean) => void
+  /** Set when the lens cannot run. The text is the accessible explanation. */
+  lensDisabledReason: string | null
   onReset: () => void
   /** Why Copy view is greyed out, or null when the live camera can be shared. */
   copyDisabledReason: string | null
@@ -324,6 +345,44 @@ export function ViewPill({
             >
               <SectionGlyph className="size-4" />
               <span className="max-panel:sr-only">Section</span>
+            </button>
+          </Tip>
+        )}
+
+        {lensDisabledReason ? (
+          <Tip label={lensDisabledReason}>
+            <span
+              tabIndex={0}
+              role="button"
+              aria-disabled="true"
+              aria-pressed={false}
+              aria-label={`Lens. ${lensDisabledReason}`}
+              data-lens-toggle
+              className={cn(seg, "cursor-not-allowed gap-1 opacity-40")}
+              onClick={(event) => event.preventDefault()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") event.preventDefault()
+              }}
+            >
+              <LensGlyph className="size-4" />
+              <span className="max-panel:sr-only">Lens</span>
+            </span>
+          </Tip>
+        ) : (
+          <Tip label={lensing ? "Hide lens · H" : "Print the scan under a lens · H"}>
+            <button
+              type="button"
+              className={cn(seg, "gap-1")}
+              aria-pressed={lensing}
+              aria-keyshortcuts="H"
+              data-lens-toggle
+              onClick={(event) => {
+                if (activatedByPointer(event)) notePointer("lens")
+                onLensing(!lensing)
+              }}
+            >
+              <LensGlyph className="size-4" />
+              <span className="max-panel:sr-only">Lens</span>
             </button>
           </Tip>
         )}

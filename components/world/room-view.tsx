@@ -234,6 +234,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     }
   }
   const [measuring, setMeasuring] = React.useState(false)
+  const [lensing, setLensing] = React.useState(false)
   const toggleSection = React.useCallback((open: boolean) => {
     setSection({ open, focus: open })
     // Closed means whole. A cut with no control on screen would look like a broken scan.
@@ -349,6 +350,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     setViewpoint(null)
     setVisited([])
     setMeasuring(false)
+    setLensing(false)
     setAnchors({})
   }, [route.room])
 
@@ -380,15 +382,29 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
         noteKey("measure")
         return
       }
-      if (event.key !== "Escape" || !measuring) return
-      // The tape clears first. The next Esc still closes the card or leaves the room.
+      if (event.key === "h" || event.key === "H") {
+        if (event.defaultPrevented || mode !== "live") return
+        event.preventDefault()
+        setLensing((on) => !on)
+        noteKey("lens")
+        return
+      }
+      if (event.key !== "Escape") return
+      if (measuring) {
+        // The tape clears first. The next Esc still closes the card or leaves the room.
+        event.preventDefault()
+        event.stopImmediatePropagation()
+        setMeasuring(false)
+        return
+      }
+      if (!lensing) return
       event.preventDefault()
       event.stopImmediatePropagation()
-      setMeasuring(false)
+      setLensing(false)
     }
     window.addEventListener("keydown", onKey, true)
     return () => window.removeEventListener("keydown", onKey, true)
-  }, [mode, measuring, noteKey, section.open, toggleSection])
+  }, [mode, measuring, lensing, noteKey, section.open, toggleSection])
 
   // Find takes over the camera; the walk starts again from wherever Find left it.
   React.useEffect(() => setViewpoint(null), [state.framedId, mode])
@@ -421,7 +437,10 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           onMode={(next) => {
             if (next === "live" && !canLive) return
             setMode(next)
-            if (next !== "live") setMeasuring(false)
+            if (next !== "live") {
+              setMeasuring(false)
+              setLensing(false)
+            }
           }}
           liveDisabledReason={canLive ? null : COPY.liveGenerated}
           locomotion={locomotion}
@@ -459,6 +478,8 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
           sectionOpen={section.open}
           sectionFocus={section.focus}
           onSectionOpen={toggleSection}
+          lensing={lensing}
+          onLensing={setLensing}
         />
         {mode === "live" && canLive ? (
           <SplatView
@@ -469,6 +490,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             onFallback={() => {
               setMode("still")
               setMeasuring(false)
+              setLensing(false)
             }}
             onCamera={(view) => {
               minimapRef.current?.setCamera(view)
@@ -480,6 +502,7 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             onAttractChange={setTouring}
             locomotion={mode === "live" ? locomotion : "orbit"}
             measuring={mode === "live" && measuring}
+            lens={mode === "live" && lensing}
             sectionCut={sectionCut}
             partNo={route.part ?? null}
             sharedPose={sharedPose}
