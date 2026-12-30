@@ -1,7 +1,16 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, EllipsisIcon, InfoIcon, KeyboardIcon, LinkIcon, RotateCcwIcon, RulerIcon } from "lucide-react"
+import {
+  CameraIcon,
+  CheckIcon,
+  EllipsisIcon,
+  InfoIcon,
+  KeyboardIcon,
+  LinkIcon,
+  RotateCcwIcon,
+  RulerIcon,
+} from "lucide-react"
 import { copyText } from "@/lib/clipboard"
 import { activatedByPointer, useShortcutLearning } from "@/hooks/use-shortcut-learning"
 import { useMediaQuery } from "@/hooks/use-media-query"
@@ -63,7 +72,7 @@ function SectionGlyph({ className }: { className?: string }) {
 }
 
 const seg =
-  "inline-flex h-8 items-center justify-center rounded-full px-2.5 text-xs font-medium text-scene-ink/75 outline-none hover:bg-white/10 hover:text-scene-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:bg-white/15 aria-pressed:text-scene-ink max-panel:h-11 max-panel:min-w-11 max-panel:px-3 max-panel:text-sm"
+  "inline-flex h-8 items-center justify-center rounded-full px-2.5 text-xs font-medium text-scene-ink/75 outline-none hover:bg-white/10 hover:text-scene-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-pressed:bg-white/15 aria-pressed:text-scene-ink max-panel:h-11 max-panel:min-w-11 max-panel:px-3 max-panel:text-sm [touch-action:manipulation]"
 
 /**
  * View controls only, in one pill. Orbit and Walk share the Move group.
@@ -87,6 +96,8 @@ export function ViewPill({
   onReset,
   copyDisabledReason,
   onCopyView,
+  snapshotDisabledReason,
+  onSnapshot,
   quality,
   onQuality,
   onNotify,
@@ -116,6 +127,10 @@ export function ViewPill({
   copyDisabledReason: string | null
   /** Copies the view link. Resolves false when the clipboard refuses. */
   onCopyView: () => Promise<boolean>
+  /** Why Snapshot is greyed out, or null when the live scan can be saved. */
+  snapshotDisabledReason: string | null
+  /** Saves the current camera as a PNG. Resolves false when the canvas cannot be read. */
+  onSnapshot: () => Promise<boolean>
   quality: SplatQuality
   onQuality: (quality: SplatQuality) => void
   onNotify: (message: string) => void
@@ -124,6 +139,9 @@ export function ViewPill({
   const [about, setAbout] = React.useState(false)
   const [copied, setCopied] = React.useState(false)
   const copiedTimer = React.useRef(0)
+  const [saved, setSaved] = React.useState(false)
+  const [saving, setSaving] = React.useState(false)
+  const savedTimer = React.useRef(0)
   const { notePointer } = useShortcutLearning()
   const touchMove = useMediaQuery("(pointer: coarse)")
   const orbitHint = "Drag to look · scroll to zoom"
@@ -138,7 +156,13 @@ export function ViewPill({
     onNotify(ok ? "Link copied" : "Couldn't copy link")
   }
 
-  React.useEffect(() => () => window.clearTimeout(copiedTimer.current), [])
+  React.useEffect(
+    () => () => {
+      window.clearTimeout(copiedTimer.current)
+      window.clearTimeout(savedTimer.current)
+    },
+    [],
+  )
 
   // The menu closes on select, so the result is a toast, not the button's Copied state.
   const copyViewFromMenu = async () => {
@@ -155,6 +179,21 @@ export function ViewPill({
     if (ok) return
     window.clearTimeout(copiedTimer.current)
     setCopied(false)
+  }
+
+  const snapshotFromMenu = async () => {
+    if (await onSnapshot()) onNotify("Snapshot saved")
+  }
+
+  const snapshot = async () => {
+    if (saving) return
+    setSaving(true)
+    const ok = await onSnapshot()
+    setSaving(false)
+    if (!ok) return
+    setSaved(true)
+    window.clearTimeout(savedTimer.current)
+    savedTimer.current = window.setTimeout(() => setSaved(false), 2200)
   }
 
   return (
@@ -330,6 +369,48 @@ export function ViewPill({
 
         <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-white/20 max-panel:hidden" />
 
+        {snapshotDisabledReason ? (
+          <Tip label={snapshotDisabledReason}>
+            <span
+              tabIndex={0}
+              role="button"
+              aria-disabled="true"
+              aria-label={`Snapshot. ${snapshotDisabledReason}`}
+              className={cn(seg, "cursor-not-allowed gap-1 opacity-40 max-panel:hidden")}
+              onClick={(event) => event.preventDefault()}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") event.preventDefault()
+              }}
+            >
+              <CameraIcon aria-hidden className="size-4" />
+              <span className="max-panel:sr-only">Snapshot</span>
+            </span>
+          </Tip>
+        ) : (
+          <Tip label="Save this view as a PNG">
+            <button
+              type="button"
+              className={cn(seg, "gap-1 max-panel:hidden", saved && "bg-white/15 text-scene-ink")}
+              data-snapshot
+              data-saved={saved ? "true" : "false"}
+              aria-label={saved ? "Snapshot saved" : "Snapshot"}
+              aria-busy={saving || undefined}
+              disabled={saving}
+              onClick={() => void snapshot()}
+            >
+              {saved ? (
+                <CheckIcon aria-hidden className="copy-pop size-4" />
+              ) : (
+                <CameraIcon aria-hidden className="size-4" />
+              )}
+              <span className={saved ? "copy-pop" : undefined}>{saved ? "Saved" : "Snapshot"}</span>
+            </button>
+          </Tip>
+        )}
+        <span className="sr-only" aria-live="polite">
+          {saved ? "Snapshot saved" : ""}
+        </span>
+
         {copyDisabledReason ? (
           <Tip label={copyDisabledReason}>
             <span
@@ -420,7 +501,16 @@ export function ViewPill({
               <DropdownMenuSeparator />
             </div>
             <DropdownMenuGroup>
-              {/* On a narrow screen Copy view leaves the pill, so the pill clears the ? button. */}
+              {/* On a narrow screen Snapshot and Copy view leave the pill, so the pill clears the ? button. */}
+              <DropdownMenuItem
+                className={cn(item, "panel:hidden")}
+                disabled={snapshotDisabledReason !== null}
+                onSelect={() => void snapshotFromMenu()}
+              >
+                <CameraIcon aria-hidden />
+                Snapshot
+                {snapshotDisabledReason ? <span className="sr-only">{`. ${snapshotDisabledReason}`}</span> : null}
+              </DropdownMenuItem>
               <DropdownMenuItem
                 className={cn(item, "panel:hidden")}
                 disabled={copyDisabledReason !== null}

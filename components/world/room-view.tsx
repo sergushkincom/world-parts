@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { COPY, DOORS, PLAN_CALIBRATION, ROOMS, STORAGE_KEYS, VIEWPOINTS, hasScene, isScanned, roomStatus, worldOf, type RoomId, type WorldObject } from "@/lib/data"
-import { getRoom } from "@/lib/parts"
+import { equipmentFor, getRoom } from "@/lib/parts"
 import {
   clampSectionMetres,
   closedSection,
@@ -18,6 +18,14 @@ import { isSplatQuality, pixelRatioFor, type SplatQuality } from "@/lib/splat-qu
 import { formatRoute, navigate } from "@/hooks/use-hash-route"
 import { copyText } from "@/lib/clipboard"
 import { formatCamera, formatCut, parseCamera, parseCut } from "@/lib/view-link"
+import {
+  downloadPng,
+  drawSnapshotCaption,
+  pngBlobFromCanvas,
+  selectedSnapshotId,
+  snapshotFilename,
+  snapshotObjectCaption,
+} from "@/lib/snapshot"
 import { ShortcutLearningProvider, useShortcutLearning } from "@/hooks/use-shortcut-learning"
 import { useWorldShortcuts } from "@/hooks/use-world-shortcuts"
 import { DRAWABLE, useWorld } from "@/components/world/world-provider"
@@ -327,6 +335,31 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
     state.selection,
   ])
 
+  const takeSnapshot = React.useCallback(async () => {
+    const frame = await splatRef.current?.captureFrame()
+    if (!frame) {
+      notify("Couldn't save the snapshot")
+      return false
+    }
+    const ctx = frame.getContext("2d")
+    if (!ctx) {
+      notify("Couldn't save the snapshot")
+      return false
+    }
+    const id = selectedSnapshotId(state.cardId, state.framedId, state.selection)
+    const object = id ? state.objects.find((o) => o.id === id) : undefined
+    const caption = snapshotObjectCaption(object?.name, equipmentFor(object)?.assetId)
+    drawSnapshotCaption(ctx, frame.width, frame.height, caption)
+    const blob = await pngBlobFromCanvas(frame)
+    if (!blob) {
+      notify("Couldn't save the snapshot")
+      return false
+    }
+    downloadPng(blob, snapshotFilename(route.room, caption))
+    splatRef.current?.flash()
+    return true
+  }, [notify, route.room, state.cardId, state.framedId, state.objects, state.selection])
+
   React.useEffect(() => {
     if (mode !== "still") return
     const onKey = (e: KeyboardEvent) => {
@@ -447,6 +480,16 @@ function RoomViewBody({ route }: { route: RoomRoute }) {
             !canLive ? COPY.liveGenerated : mode !== "live" ? "Switch to Live 3D to copy this view" : !liveReady ? "The 3D world is still loading" : null
           }
           onCopyView={copyView}
+          snapshotDisabledReason={
+            !canLive
+              ? COPY.liveGenerated
+              : mode !== "live"
+                ? "Switch to Live 3D to save this view"
+                : !liveReady
+                  ? "The 3D world is still loading"
+                  : null
+          }
+          onSnapshot={takeSnapshot}
           hintBlocked={toast !== null}
           onResetOrbit={clearOrbitHint}
           showTourHint={mode === "live" && touring}
