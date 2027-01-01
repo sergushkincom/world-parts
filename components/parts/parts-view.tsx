@@ -196,7 +196,7 @@ export function PartsView({ q, part, split = false }: { q: string; part: string 
     <div className="flex h-full flex-col bg-background text-foreground">
       <header className="flex flex-col gap-3 border-b px-4 pt-4 pb-3 md:px-6">
         <div className="flex items-center gap-3 max-[600px]:flex-wrap">
-          <h1 className="hidden shrink-0 text-row font-semibold sm:block">Parts</h1>
+          <h1 className="shrink-0 text-row font-semibold max-sm:sr-only">Parts</h1>
           <div role="search" className="relative min-w-0 flex-1 max-[600px]:basis-full sm:max-w-xl">
             <SearchIcon aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <input

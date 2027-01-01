@@ -13,6 +13,7 @@ const description =
 // app/twitter-image.png; metadataBase turns it into the absolute URL crawlers need.
 export const metadata: Metadata = {
   metadataBase: new URL("https://world-parts.sergushkin.dev"),
+  alternates: { canonical: "./" },
   title,
   description,
   openGraph: { type: "website", url: "/", siteName: "world-parts", title, description },
